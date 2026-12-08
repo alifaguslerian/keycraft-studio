@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildKeyboard3D, CASE_OUTER_D, CASE_OUTER_W } from './keyboardMesh';
+import type { PlateId, SwitchId } from '../data/catalog';
+import { buildKeyboard3D, CASE_OUTER_D, CASE_OUTER_W, type LayerId } from './keyboardMesh';
 import {
   createContactShadowTexture,
   createFeltTextures,
@@ -9,8 +10,27 @@ import {
 
 export type CameraPreset = 'left' | 'center' | 'right';
 
+export interface ProjectedLayerPoint {
+  id: LayerId;
+  x: number;
+  y: number;
+  visible: boolean;
+}
+
+export interface StudioSceneCallbacks {
+  onKeyPress?: (code: string) => void;
+  onKeyRelease?: (code: string) => void;
+  onLayerPositions?: (points: Record<LayerId, ProjectedLayerPoint>) => void;
+}
+
 export interface StudioSceneHandle {
   setCameraPreset: (preset: CameraPreset) => void;
+  setExploded: (exploded: boolean) => void;
+  setSwitchProfile: (switchId: SwitchId) => void;
+  setPlateMaterial: (plateId: PlateId) => void;
+  pressKey: (code: string) => void;
+  releaseKey: (code: string) => void;
+  releaseAllKeys: () => void;
   dispose: () => void;
 }
 
@@ -19,21 +39,34 @@ interface CameraRigPreset {
   target: THREE.Vector3;
 }
 
-const CAMERA_PRESETS: Record<CameraPreset, CameraRigPreset> = {
-  // 3/4 front-left studio wide angle highlighting CNC case thickness, ESC amber cap, deskmat & walnut desk
+const CAMERA_PRESETS_ASSEMBLED: Record<CameraPreset, CameraRigPreset> = {
   left: {
     position: new THREE.Vector3(-20.5, 22.8, 32.5),
     target: new THREE.Vector3(-0.8, 0.4, 0.2)
   },
-  // Symmetrical front-center studio wide hero with generous deskmat & lower breathing room
   center: {
     position: new THREE.Vector3(0.0, 26.2, 35.5),
     target: new THREE.Vector3(0.0, 0.0, 1.4)
   },
-  // 3/4 front-right studio wide angle highlighting Enter key, arrow cluster & coiled cable
   right: {
     position: new THREE.Vector3(20.5, 22.8, 32.5),
     target: new THREE.Vector3(0.8, 0.4, 0.2)
+  }
+};
+
+// Slightly pulled back & elevated when 5-layer Explode is active so all 5 layers fit cleanly
+const CAMERA_PRESETS_EXPLODED: Record<CameraPreset, CameraRigPreset> = {
+  left: {
+    position: new THREE.Vector3(-25.5, 24.5, 36.5),
+    target: new THREE.Vector3(1.2, 3.1, 0.2)
+  },
+  center: {
+    position: new THREE.Vector3(-4.5, 27.5, 41.5),
+    target: new THREE.Vector3(1.6, 3.1, 0.8)
+  },
+  right: {
+    position: new THREE.Vector3(24.5, 24.5, 36.5),
+    target: new THREE.Vector3(1.4, 3.1, 0.2)
   }
 };
 
@@ -72,7 +105,10 @@ function createRoundedDeskmatGeometry(
 
 export function createStudioScene(
   container: HTMLElement,
-  initialPreset: CameraPreset = 'center'
+  initialPreset: CameraPreset = 'center',
+  initialSwitch: SwitchId = 'creamy-linear',
+  initialPlate: PlateId = 'brass',
+  callbacks: StudioSceneCallbacks = {}
 ): StudioSceneHandle {
   const disposables: { dispose: () => void }[] = [];
 
@@ -107,12 +143,16 @@ export function createStudioScene(
   );
 
   let activePreset: CameraPreset = initialPreset;
-  const currentPos = CAMERA_PRESETS[activePreset].position.clone();
-  const currentTarget = CAMERA_PRESETS[activePreset].target.clone();
+  let isExploded = false;
+
+  const getTargetRig = (): CameraRigPreset =>
+    isExploded ? CAMERA_PRESETS_EXPLODED[activePreset] : CAMERA_PRESETS_ASSEMBLED[activePreset];
+
+  const currentPos = getTargetRig().position.clone();
+  const currentTarget = getTargetRig().target.clone();
   const desiredPos = currentPos.clone();
   const desiredTarget = currentTarget.clone();
 
-  // Normalized cursor (-1..1) for subtle parallax
   let pointerNormX = 0;
   let pointerNormY = 0;
   let smoothPtrX = 0;
@@ -122,32 +162,18 @@ export function createStudioScene(
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const handlePointerMove = (e: PointerEvent) => {
-    if (prefersReducedMotion) return;
-    const w = Math.max(1, window.innerWidth);
-    const h = Math.max(1, window.innerHeight);
-    pointerNormX = (e.clientX / w - 0.5) * 2;
-    pointerNormY = (e.clientY / h - 0.5) * 2;
-  };
-
-  window.addEventListener('pointermove', handlePointerMove, { passive: true });
-
-  camera.position.copy(currentPos);
-  camera.lookAt(currentTarget);
-
-  // 4. Studio Lighting — Stronger Warm Tungsten Top-Left + Delicate Cool Right Rim
+  // 4. Studio Lighting
   const hemiLight = new THREE.HemisphereLight(0x5b4839, 0x1a1410, 0.58);
   scene.add(hemiLight);
 
-  // Primary Warm Tungsten Key Directional Light (casts soft PCF shadows)
   const keyLight = new THREE.DirectionalLight(0xffcf8e, 3.35);
   keyLight.position.set(-19, 23, 13);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 2048;
   keyLight.shadow.mapSize.height = 2048;
   keyLight.shadow.camera.near = 6;
-  keyLight.shadow.camera.far = 65;
-  const d = 24;
+  keyLight.shadow.camera.far = 75;
+  const d = 26;
   keyLight.shadow.camera.left = -d;
   keyLight.shadow.camera.right = d;
   keyLight.shadow.camera.top = d;
@@ -156,14 +182,12 @@ export function createStudioScene(
   keyLight.shadow.normalBias = 0.02;
   scene.add(keyLight);
 
-  // Dramatic Warm Desk-Lamp Pool SpotLight sweeping across left walnut desk, felt & CNC bevel
   const lampSpot = new THREE.SpotLight(0xffc070, 82, 58, Math.PI / 3.4, 0.82, 1.35);
   lampSpot.position.set(-17, 15.5, -4);
   lampSpot.target.position.set(-4.5, 0.4, -0.5);
   scene.add(lampSpot);
   scene.add(lampSpot.target);
 
-  // Subtle Cool Rim Light from right-rear (balanced so keycap skirts stay warm)
   const rimLight = new THREE.DirectionalLight(0xa6c0dc, 0.72);
   rimLight.position.set(22, 11, -14);
   scene.add(rimLight);
@@ -188,7 +212,7 @@ export function createStudioScene(
   deskMesh.receiveShadow = true;
   scene.add(deskMesh);
 
-  // 6. Matte Dark-Charcoal Wool Felt Deskmat (rounded soft edges)
+  // 6. Matte Dark-Charcoal Wool Felt Deskmat
   const felt = createFeltTextures();
   disposables.push(felt.map, felt.bumpMap);
 
@@ -209,7 +233,7 @@ export function createStudioScene(
   deskmatMesh.castShadow = true;
   scene.add(deskmatMesh);
 
-  // 7. Grounded Contact Shadow right underneath the CNC keyboard
+  // 7. Grounded Contact Shadow
   const shadowTex = createContactShadowTexture();
   disposables.push(shadowTex);
 
@@ -227,11 +251,67 @@ export function createStudioScene(
   contactShadow.position.set(0.35, matThickness + 0.085, 0.25);
   scene.add(contactShadow);
 
-  // 8. 65% Compact (68-key, 16.0u) 3D Keyboard + Coiled Aviator Cable
-  const keyboardRig = buildKeyboard3D();
+  // 8. 5-Layer 65% Compact (68-key, 16.0u) 3D Keyboard + Coiled Aviator Cable
+  const keyboardRig = buildKeyboard3D(initialSwitch, initialPlate);
   scene.add(keyboardRig.group);
 
-  // 9. Resize Observer
+  // 9. Mouse Raycasting for 3D Keycap Clicks + Parallax
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  let activePointerKey: string | null = null;
+
+  const pickKeyCode = (clientX: number, clientY: number): string | null => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(keyboardRig.keycapMeshes, false);
+    if (hits.length > 0) {
+      const code = hits[0].object.userData?.keyCode;
+      return typeof code === 'string' ? code : null;
+    }
+    return null;
+  };
+
+  const handlePointerMove = (e: PointerEvent) => {
+    if (!prefersReducedMotion) {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      pointerNormX = (e.clientX / w - 0.5) * 2;
+      pointerNormY = (e.clientY / h - 0.5) * 2;
+    }
+
+    if (e.target === renderer.domElement) {
+      const hovered = pickKeyCode(e.clientX, e.clientY);
+      renderer.domElement.style.cursor = hovered ? 'pointer' : 'default';
+    }
+  };
+
+  const handlePointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    const code = pickKeyCode(e.clientX, e.clientY);
+    if (code) {
+      activePointerKey = code;
+      keyboardRig.pressKey(code);
+      callbacks.onKeyPress?.(code);
+    }
+  };
+
+  const handlePointerUp = () => {
+    if (activePointerKey) {
+      const code = activePointerKey;
+      activePointerKey = null;
+      keyboardRig.releaseKey(code);
+      callbacks.onKeyRelease?.(code);
+    }
+  };
+
+  window.addEventListener('pointermove', handlePointerMove, { passive: true });
+  renderer.domElement.addEventListener('pointerdown', handlePointerDown);
+  window.addEventListener('pointerup', handlePointerUp);
+
+  // 10. Resize Observer
   const handleResize = () => {
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
@@ -243,7 +323,7 @@ export function createStudioScene(
   const resizeObserver = new ResizeObserver(handleResize);
   resizeObserver.observe(container);
 
-  // 10. Animation Loop (~600ms smooth damped preset transition + ±1.5° subtle parallax)
+  // 11. Animation Loop (60fps camera damping, 5-layer explode, key travel & layer projection)
   let rafId = 0;
   let disposed = false;
   let lastTime = performance.now();
@@ -254,6 +334,8 @@ export function createStudioScene(
   const upAxis = new THREE.Vector3(0, 1, 0);
   const rightAxis = new THREE.Vector3(1, 0, 0);
   const maxParallaxRad = THREE.MathUtils.degToRad(1.5);
+  const projVec = new THREE.Vector3();
+  const layerIds: LayerId[] = ['keycaps', 'switches', 'plate', 'pcb', 'case'];
 
   const animate = (now: number) => {
     if (disposed) return;
@@ -262,7 +344,10 @@ export function createStudioScene(
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
 
-    // Exponential damping factor (~600ms smooth settle)
+    // Update 5-layer explode & key travel physics
+    keyboardRig.update(dt, prefersReducedMotion);
+
+    // Camera transition damping (~600ms)
     const camAlpha = prefersReducedMotion ? 1 : 1 - Math.exp(-dt * 6.5);
     const ptrAlpha = 1 - Math.exp(-dt * 4.5);
 
@@ -272,7 +357,6 @@ export function createStudioScene(
     smoothPtrX += (pointerNormX - smoothPtrX) * ptrAlpha;
     smoothPtrY += (pointerNormY - smoothPtrY) * ptrAlpha;
 
-    // Apply subtle ±1.5 deg orbital parallax around currentTarget
     offsetVec.copy(currentPos).sub(currentTarget);
     if (!prefersReducedMotion) {
       parallaxQuatY.setFromAxisAngle(upAxis, -smoothPtrX * maxParallaxRad);
@@ -284,19 +368,67 @@ export function createStudioScene(
     camera.lookAt(currentTarget);
 
     renderer.render(scene, camera);
+
+    // Project 5 right-edge 3D layer anchors to 2D viewport coords when Exploded
+    if (isExploded && callbacks.onLayerPositions) {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const projected = {} as Record<LayerId, ProjectedLayerPoint>;
+
+      for (const id of layerIds) {
+        keyboardRig.layerAnchors[id].getWorldPosition(projVec);
+        projVec.project(camera);
+        const sx = (projVec.x * 0.5 + 0.5) * w;
+        const sy = (-projVec.y * 0.5 + 0.5) * h;
+        projected[id] = {
+          id,
+          x: Math.round(sx),
+          y: Math.round(sy),
+          visible: projVec.z < 1
+        };
+      }
+      callbacks.onLayerPositions(projected);
+    }
   };
   rafId = requestAnimationFrame(animate);
+
+  const syncCameraTargets = () => {
+    const rig = getTargetRig();
+    desiredPos.copy(rig.position);
+    desiredTarget.copy(rig.target);
+  };
 
   return {
     setCameraPreset: (preset: CameraPreset) => {
       activePreset = preset;
-      desiredPos.copy(CAMERA_PRESETS[preset].position);
-      desiredTarget.copy(CAMERA_PRESETS[preset].target);
+      syncCameraTargets();
+    },
+    setExploded: (exploded: boolean) => {
+      isExploded = exploded;
+      keyboardRig.setExploded(exploded);
+      syncCameraTargets();
+    },
+    setSwitchProfile: (switchId: SwitchId) => {
+      keyboardRig.setSwitchProfile(switchId);
+    },
+    setPlateMaterial: (plateId: PlateId) => {
+      keyboardRig.setPlateMaterial(plateId);
+    },
+    pressKey: (code: string) => {
+      keyboardRig.pressKey(code);
+    },
+    releaseKey: (code: string) => {
+      keyboardRig.releaseKey(code);
+    },
+    releaseAllKeys: () => {
+      keyboardRig.releaseAllKeys();
     },
     dispose: () => {
       disposed = true;
       cancelAnimationFrame(rafId);
       window.removeEventListener('pointermove', handlePointerMove);
+      renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
       resizeObserver.disconnect();
       keyboardRig.dispose();
       disposables.forEach((d) => d.dispose());
