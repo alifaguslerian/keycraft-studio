@@ -179,8 +179,14 @@ export interface StudioState {
 
 The centerpiece runs in a dedicated procedural Three.js WebGL stage (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `pixelRatio <= 2`) with zero external 3D models or HDRI downloads:
 - **Studio Environment (`scene.ts`, `textures.ts`):** Procedural dark warm walnut desk, rounded matte wool-felt deskmat, directional warm tungsten key + desk-lamp spotlight from top-left, delicate cool right rim light, and `PMREMGenerator` softbox reflections.
-- **Curated 3-Angle Camera System:** Replaces free 360° `OrbitControls` with 3 locked studio presets (`left`, `center`, `right`) transitioning via smooth exponential damping (~600ms) + subtle `±1.5°` mouse parallax (disabled under `prefers-reduced-motion`).
-- **65% Compact Rig (`keyboardMesh.ts`):** Rounded beveled CNC chassis (`Raw Titanium` default, `5.8°` typing wedge), brushed brass plate, 68 sculpted trapezoidal Cherry-profile keycaps (`16.0u` exact across 5 rows) with high-DPI `CanvasTexture` legends, and a `TubeGeometry` coiled aviator cable docked flush into the rear-left USB-C port.
+- **Curated 3-Angle Camera System:** Replaces free 360° `OrbitControls` with 3 locked studio presets (`left`, `center`, `right`) transitioning via smooth exponential damping (~600ms) + subtle `±1.5°` mouse parallax (disabled under `prefers-reduced-motion`). In Exploded Mode, all 3 presets automatically pull back and elevate so all 5 layers can be inspected from any angle.
+- **5-Layer 3D Hardware & Raycaster Typing (`keyboardMesh.ts`, `scene.ts`):**
+  1. `Keycaps`: 68 sculpted trapezoidal Cherry-profile 3D keycaps (`16.0u` exact) with high-DPI `CanvasTexture` legends, `THREE.Raycaster` mouse clicks, and live physical key-travel depression (~3.6mm).
+  2. `Switches`: 68 switch housings + color-coded MX cross-stems (`InstancedMesh`) updating live with the active switch profile.
+  3. `Plate`: 68-cutout perforated `ExtrudeGeometry` plate with Brass / Polycarbonate / FR4 / Aluminum surface shaders.
+  4. `PCB`: 1.6mm FR4 board with high-res `CanvasTexture` (gold-copper routing traces, 68 hot-swap sockets, STM32 MCU, `KEYCRAFT REV 2.4` silkscreen).
+  5. `CNC Case`: Beveled Raw Titanium outer chassis + acoustic Poron foam cavity + `TubeGeometry` coiled aviator cable docked flush into the rear-left USB-C port with an extended tail exiting past the upper viewport edge.
+- **Projected 3D Layer Annotations:** While `isExploded` is true, 5 right-edge 3D anchor nodes project to 2D screen space (`Vector3.project(camera)`) to drive GPU-accelerated floating callout labels (`01 KEYCAPS` .. `05 CNC CASE`).
 
 ### Layer Z-Elevation Map
 
