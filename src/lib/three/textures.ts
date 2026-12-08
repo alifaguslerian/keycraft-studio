@@ -388,3 +388,151 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.We
 
   return renderTarget;
 }
+
+/**
+ * High-resolution procedural Hot-Swap PCB CanvasTexture (gold-copper traces, 68 sockets, silkscreen)
+ */
+export function createPcbTexture(): THREE.CanvasTexture {
+  const width = 1024;
+  const height = 320;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+
+  // Matte dark charcoal FR4 solder mask
+  ctx.fillStyle = '#131715';
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle fiberglass weave grid
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < width; x += 16) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < height; y += 16) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+    ctx.stroke();
+  }
+
+  // Gold-copper horizontal matrix bus traces
+  ctx.strokeStyle = 'rgba(212, 155, 84, 0.42)';
+  ctx.lineWidth = 1.6;
+  const rowH = height / 5;
+  for (let r = 0; r < 5; r++) {
+    const ry = Math.round((r + 0.5) * rowH);
+    ctx.beginPath();
+    ctx.moveTo(16, ry);
+    ctx.lineTo(width - 16, ry);
+    ctx.stroke();
+  }
+
+  // Diagonal routing traces to MCU
+  const cols = [96, 224, 360, 512, 668, 824, 932];
+  cols.forEach((cx) => {
+    ctx.beginPath();
+    ctx.moveTo(cx, 12);
+    ctx.lineTo(cx + 18, 34);
+    ctx.lineTo(cx + 18, height - 18);
+    ctx.stroke();
+  });
+
+  // Central ARM MCU Chip
+  ctx.fillStyle = '#1c1f20';
+  ctx.strokeStyle = '#8b8378';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(468, 122, 54, 54);
+  ctx.strokeRect(468, 122, 54, 54);
+  ctx.fillStyle = '#d49b54';
+  ctx.font = '600 9px "JetBrains Mono", monospace';
+  ctx.fillText('STM32', 479, 153);
+
+  // USB-C Daughterboard pads at top-left
+  ctx.fillStyle = '#2d2b29';
+  ctx.strokeStyle = '#d49b54';
+  ctx.fillRect(62, 4, 52, 22);
+  ctx.strokeRect(62, 4, 52, 22);
+
+  // 68 Hot-Swap Kailh Sockets + Gold Contact Pads (aligned to 16.0u x 5 rows)
+  const unitPx = width / 16;
+  const rowLayouts = [
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1],
+    [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5, 1],
+    [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.25, 1],
+    [2.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.75, 1, 1],
+    [1.25, 1.25, 1.25, 6.25, 1, 1, 1, 1, 1, 1]
+  ];
+
+  rowLayouts.forEach((widths, rIdx) => {
+    let cursor = 0;
+    const cy = (rIdx + 0.5) * rowH;
+    widths.forEach((w) => {
+      const cx = (cursor + w / 2) * unitPx;
+      cursor += w;
+
+      // Center stem hole
+      ctx.fillStyle = '#080909';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 155, 84, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Gold hot-swap solder pads
+      ctx.fillStyle = '#d49b54';
+      ctx.fillRect(cx - 16, cy - 13, 8, 5);
+      ctx.fillRect(cx + 8, cy - 13, 8, 5);
+
+      // SMD Diode
+      ctx.fillStyle = '#252321';
+      ctx.fillRect(cx - 6, cy + 12, 12, 4.5);
+    });
+  });
+
+  // Silkscreen branding
+  ctx.fillStyle = 'rgba(212, 155, 84, 0.85)';
+  ctx.font = '600 13px "JetBrains Mono", monospace';
+  ctx.fillText('KEYCRAFT REV 2.4 · TYPE-65 HOT-SWAP', width - 320, height - 10);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Dark acoustic Poron foam micro-cell texture for CNC case interior
+ */
+export function createPoronFoamTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const rand = mulberry32(7711);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#151413';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let i = 0; i < 3200; i++) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const v = 14 + Math.floor(rand() * 20);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(x, y, 2, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 2);
+  return tex;
+}
