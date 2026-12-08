@@ -165,7 +165,8 @@ This document defines the exact visual system, spatial layout (**Option A — Bo
 
 ## 5. Micro-Interactions & Motion Choreography
 
-- **Key Depression (`keydown`):** `40ms cubic-bezier(0.2, 0, 0, 1)` — keycap translates down `3.5px`, bottom 3D skirt shadow tightens, subtle warm keylight highlight shifts.
+- **Key Depression (`keydown`):** `40ms cubic-bezier(0.2, 0, 0, 1)` — 3D keycap mesh translates down cleanly along its local Y-axis with tactile acoustic trigger.
 - **Key Release (`keyup`):** `130ms cubic-bezier(0.22, 1, 0.36, 1)` — crisp spring return + upstroke acoustic tick.
-- **5-Layer Exploded Transition:** `680ms cubic-bezier(0.22, 1, 0.36, 1)` — camera smoothly tilts from Typing Perspective (`rotateX(14deg) rotateZ(0deg)`) into Isometric Hardware View (`rotateX(52deg) rotateZ(-26deg) scale(0.84)`), separating all 5 hardware layers vertically along the Z-axis with floating hairline annotation callouts (`01 KEYCAPS`, `02 SWITCHES`, `03 PLATE`, `04 PCB`, `05 CASE`).
-- **Accessibility:** Respect `@media (prefers-reduced-motion: reduce)` by replacing long camera transitions with smooth opacity/instant state shifts.
+- **Curated 3-Angle Camera Presets (`left` / `center` / `right`):** Free 360° orbit and free zoom are intentionally disabled so users never break studio framing or clip below the desk. Switching presets (`KIRI | TENGAH | KANAN`) smoothly interpolates camera position and `lookAt` target via exponential damping (~600ms), paired with subtle pointer parallax (max `±1.5°`).
+- **5-Layer Exploded Transition:** Smooth vertical separation along the 3D Y-axis (`Keycaps`, `Switches`, `Plate`, `PCB`, `Case`) paired with studio angle framing and hardware callouts.
+- **Accessibility:** Respect `@media (prefers-reduced-motion: reduce)` by disabling mouse parallax and snapping camera presets without prolonged motion.

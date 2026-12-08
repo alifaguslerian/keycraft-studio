@@ -7,7 +7,8 @@
 
 - **Framework:** Svelte 5 (Runes API: `$state`, `$derived`, `$effect`, `$props`)
 - **Build Tool:** Vite + TypeScript (strict mode)
-- **Styling:** Vanilla Modern CSS (CSS Custom Properties, CSS 3D Transforms, Grid/Flexbox — zero heavy runtime CSS frameworks)
+- **3D Engine:** Procedural Three.js (`three`, `@types/three` — zero external `.glb`/`.gltf` or HDRI downloads; procedural `CanvasTexture`, `ExtrudeGeometry`, custom Cherry-profile `BufferGeometry`, `TubeGeometry`, `PMREMGenerator` softbox env)
+- **Styling:** Vanilla Modern CSS (CSS Custom Properties, Grid/Flexbox — zero heavy runtime CSS frameworks)
 - **Audio Engine:** Native Browser Web Audio API (`AudioContext`, `OscillatorNode`, `BiquadFilterNode`, `BufferSource`, `AnalyserNode`)
 - **Graphics & Visualizers:** Precision Inline SVG (PCB traces, switch cross-sections, coiled cable, monoline icons) + HTML5 2D Canvas (live acoustic waveform)
 - **Persistence:** `window.localStorage` (saved custom keyboard presets & language preference)
@@ -41,9 +42,13 @@ keycraft-studio/
         │   └── studio.svelte.ts            # Central Svelte 5 Runes reactive store + localStorage
         ├── audio/
         │   └── soundEngine.ts              # Zero-asset Web Audio API synthesizer + AnalyserNode
+        ├── three/
+        │   ├── textures.ts                 # Procedural walnut wood, felt grain, keycap legends & PMREM studio env
+        │   ├── keyboardMesh.ts             # Procedural 68-key 16.0u Cherry-profile 3D keyboard & coiled aviator cable
+        │   └── scene.ts                    # Three.js renderer, studio lighting, 3 curated camera presets & mouse parallax
         └── components/
             ├── TopBar.svelte               # 48px Industrial Top Bar + Live Telemetry + Controls
-            ├── CenterStage.svelte          # Matte deskmat stage, coiled cable SVG & camera wrapper
+            ├── CenterStage.svelte          # Full-viewport WebGL 3D studio stage + KIRI/TENGAH/KANAN camera pill
             ├── keyboard/
             │   ├── Keyboard25D.svelte      # 5-Layer CSS 3D orchestrator + layer callout pins
             │   ├── KeycapsLayer.svelte     # Layer 5: 68 sculpted tactile keycaps
@@ -170,27 +175,12 @@ export interface StudioState {
 
 ---
 
-## 5. Five-Layer 2.5D Hardware Architecture
+## 5. Procedural 3D Hardware & Curated 3-Angle Camera (`src/lib/three/`)
 
-All 5 layers share an identical `16u × 5u` coordinate frame inside `.keyboard-rig` (`transform-style: preserve-3d`), ensuring perfect alignment in both assembled and exploded states.
-
-```css
-.stage-viewport {
-  perspective: 1450px;
-  perspective-origin: 50% 44%;
-}
-
-.keyboard-rig {
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
-  transform: rotateX(var(--tilt-x, 14deg)) rotateZ(0deg) scale(1);
-}
-
-.keyboard-rig.is-exploded {
-  transform: rotateX(52deg) rotateZ(-26deg) scale(0.84);
-}
-```
+The centerpiece runs in a dedicated procedural Three.js WebGL stage (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `pixelRatio <= 2`) with zero external 3D models or HDRI downloads:
+- **Studio Environment (`scene.ts`, `textures.ts`):** Procedural dark warm walnut desk, rounded matte wool-felt deskmat, directional warm tungsten key + desk-lamp spotlight from top-left, delicate cool right rim light, and `PMREMGenerator` softbox reflections.
+- **Curated 3-Angle Camera System:** Replaces free 360° `OrbitControls` with 3 locked studio presets (`left`, `center`, `right`) transitioning via smooth exponential damping (~600ms) + subtle `±1.5°` mouse parallax (disabled under `prefers-reduced-motion`).
+- **65% Compact Rig (`keyboardMesh.ts`):** Rounded beveled CNC chassis (`Raw Titanium` default, `5.8°` typing wedge), brushed brass plate, 68 sculpted trapezoidal Cherry-profile keycaps (`16.0u` exact across 5 rows) with high-DPI `CanvasTexture` legends, and a `TubeGeometry` coiled aviator cable docked flush into the rear-left USB-C port.
 
 ### Layer Z-Elevation Map
 
