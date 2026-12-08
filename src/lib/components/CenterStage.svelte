@@ -1,44 +1,59 @@
 <script lang="ts">
-  import { studio } from '../state/studio.svelte';
-  import Keyboard25D from './keyboard/Keyboard25D.svelte';
+  import { onDestroy, onMount } from 'svelte';
+  import { createStudioScene, type StudioSceneHandle } from '../three/scene';
+
+  let stageContainer = $state<HTMLDivElement | null>(null);
+  let sceneHandle: StudioSceneHandle | null = null;
+
+  onMount(() => {
+    if (stageContainer) {
+      sceneHandle = createStudioScene(stageContainer);
+    }
+  });
+
+  onDestroy(() => {
+    sceneHandle?.dispose();
+    sceneHandle = null;
+  });
 </script>
 
-<main
-  class="stage-root"
-  class:lamp-off={!studio.deskLampAmbience}
-  data-uiux-topic="topic-01 topic-11"
->
-  <!-- Directional Warm Tungsten Lamp Pool (top-left studio light) -->
-  <div class="studio-lamp-beam" aria-hidden="true"></div>
+<main class="stage-3d-root" aria-label="KEYCRAFT TYPE-65 3D Studio Stage">
+  <div class="webgl-canvas-host" bind:this={stageContainer}></div>
 
-  <!-- Matte Felt Deskmat with subtle bevel & micro grain -->
-  <div class="deskmat">
-    <div class="stage-viewport">
-      <Keyboard25D />
-    </div>
-
-    <!-- Subtle hint pinned to bottom-left corner of deskmat — never collides with cable -->
-    <div class="stage-hint mono">
-      {#if studio.isExploded}
-        <span>{studio.t.stage.explodedHint}</span>
-      {:else}
-        <span>{studio.t.stage.typingHint}</span>
-      {/if}
-    </div>
+  <div class="phase-watermark mono" aria-hidden="true">
+    KEYCRAFT // TYPE-65 — PHASE 1 VISUAL STAGE
   </div>
 </main>
 
 <style>
-  .stage-hint {
+  .stage-3d-root {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #110e0c;
+  }
+
+  .webgl-canvas-host {
     position: absolute;
-    bottom: 12px;
-    left: 18px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  .webgl-canvas-host:active {
+    cursor: grabbing;
+  }
+
+  .phase-watermark {
+    position: fixed;
+    left: 20px;
+    bottom: 16px;
     font-size: 10.5px;
-    color: var(--text-secondary);
-    opacity: 0.54;
-    letter-spacing: 0.025em;
+    letter-spacing: 0.14em;
+    color: rgba(242, 239, 233, 0.38);
     pointer-events: none;
-    z-index: 3;
-    white-space: nowrap;
+    z-index: 10;
   }
 </style>
