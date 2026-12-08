@@ -141,6 +141,10 @@ class SoundEngine {
     return this.analyser;
   }
 
+  isSignalActive(): boolean {
+    return this.lastSignalTime > 0 && performance.now() - this.lastSignalTime < 1150;
+  }
+
   getLivePeakDb(): number {
     if (!this.analyser) return -60;
     const now = performance.now();

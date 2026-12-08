@@ -135,12 +135,12 @@ export const KEYCAP_THEMES: KeycapThemeItem[] = [
     id: 'braun-sand',
     name: { id: 'Studio Sand', en: 'Studio Sand' },
     profileTag: 'PBT Cherry Double-Shot',
-    alphaBg: '#DFD9CE',
-    alphaText: '#2A2724',
-    modBg: '#9A9285',
-    modText: '#1E1C1A',
-    accentBg: '#D6984B',
-    accentText: '#1A1714',
+    alphaBg: '#DDD5C6',
+    alphaText: '#141210',
+    modBg: '#6B675C',
+    modText: '#F0EAE0',
+    accentBg: '#DC993E',
+    accentText: '#191510',
     priceDelta: 15
   },
   {
@@ -240,7 +240,7 @@ export const CASE_FINISHES: CaseFinishItem[] = [
     id: 'raw-titanium',
     name: { id: 'Raw Titanium', en: 'Raw Titanium' },
     finishTag: { id: 'Brushed Metallic', en: 'Brushed Metallic' },
-    swatchColor: '#76736E',
+    swatchColor: '#A8ADB2',
     priceDelta: 20
   },
   {
