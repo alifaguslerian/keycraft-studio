@@ -29,8 +29,7 @@ keycraft-studio/
     ├── App.svelte                          # Root layout shell + global keyboard/shortcut listener
     ├── styles/
     │   ├── tokens.css                      # Matte dark studio design tokens & typography
-    │   ├── reset.css                       # Clean browser reset + focus-visible accessibility
-    │   └── keyboard-3d.css                 # 2.5D perspective, 5-layer explode & key-travel CSS
+    │   └── reset.css                       # Clean browser reset + focus-visible accessibility
     └── lib/
         ├── data/
         │   ├── layout65.ts                 # Exact 68-key 65% Compact geometry matrix (16.0u width)
@@ -47,17 +46,10 @@ keycraft-studio/
         │   ├── keyboardMesh.ts             # Procedural 68-key 16.0u Cherry-profile 3D keyboard & coiled aviator cable
         │   └── scene.ts                    # Three.js renderer, studio lighting, 3 curated camera presets & mouse parallax
         └── components/
-            ├── TopBar.svelte               # 48px Industrial Top Bar + Live Telemetry + Controls
-            ├── CenterStage.svelte          # Full-viewport WebGL 3D studio stage + KIRI/TENGAH/KANAN camera pill
-            ├── keyboard/
-            │   ├── Keyboard25D.svelte      # 5-Layer CSS 3D orchestrator + layer callout pins
-            │   ├── KeycapsLayer.svelte     # Layer 5: 68 sculpted tactile keycaps
-            │   ├── SwitchesLayer.svelte    # Layer 4: 68 color-coded switch housings & stems
-            │   ├── PlateLayer.svelte       # Layer 3: Material-shaded switch plate with cutouts
-            │   ├── PcbLayer.svelte         # Layer 2: Precision SVG hot-swap PCB + copper traces
-            │   └── CaseLayer.svelte        # Layer 1: CNC chamfered case + acoustic foam bed
+            ├── TopBar.svelte               # 42px Floating Smoked-Glass Studio Top Bar + Telemetry + Controls
+            ├── CenterStage.svelte          # Full-bleed 100vwx100vh WebGL 3D stage + vignette + SVG leader lines
             ├── workbench/
-            │   ├── BottomWorkbench.svelte  # Collapsible bottom drawer ([Alt+H]) + 4 tab header
+            │   ├── BottomWorkbench.svelte  # Floating Compact Studio Dock (128px/38px, Alt+H) + unified camera/explode controls
             │   ├── TabSwitches.svelte      # 01 Switches radio cards
             │   ├── TabKeycaps.svelte       # 02 Keycap themes, legend style & reset accents
             │   ├── TabPlateCase.svelte     # 03 Plate material & Case finish selectors
@@ -178,15 +170,16 @@ export interface StudioState {
 ## 5. Procedural 3D Hardware & Curated 3-Angle Camera (`src/lib/three/`)
 
 The centerpiece runs in a dedicated procedural Three.js WebGL stage (`PCFSoftShadowMap`, `ACESFilmicToneMapping`, `pixelRatio <= 2`) with zero external 3D models or HDRI downloads:
-- **Studio Environment (`scene.ts`, `textures.ts`):** Procedural dark warm walnut desk, rounded matte wool-felt deskmat, directional warm tungsten key + desk-lamp spotlight from top-left, delicate cool right rim light, and `PMREMGenerator` softbox reflections.
-- **Curated 3-Angle Camera System:** Replaces free 360° `OrbitControls` with 3 locked studio presets (`left`, `center`, `right`) transitioning via smooth exponential damping (~600ms) + subtle `±1.5°` mouse parallax (disabled under `prefers-reduced-motion`). In Exploded Mode, all 3 presets automatically pull back and elevate so all 5 layers can be inspected from any angle.
-- **5-Layer 3D Hardware & Raycaster Typing (`keyboardMesh.ts`, `scene.ts`):**
-  1. `Keycaps`: 68 sculpted trapezoidal Cherry-profile 3D keycaps (`16.0u` exact) with high-DPI `CanvasTexture` legends, `THREE.Raycaster` mouse clicks, and live physical key-travel depression (~3.6mm).
-  2. `Switches`: 68 switch housings + color-coded MX cross-stems (`InstancedMesh`) updating live with the active switch profile.
-  3. `Plate`: 68-cutout perforated `ExtrudeGeometry` plate with Brass / Polycarbonate / FR4 / Aluminum surface shaders.
-  4. `PCB`: 1.6mm FR4 board with high-res `CanvasTexture` (gold-copper routing traces, 68 hot-swap sockets, STM32 MCU, `KEYCRAFT REV 2.4` silkscreen).
-  5. `CNC Case`: Beveled Raw Titanium outer chassis + acoustic Poron foam cavity + `TubeGeometry` coiled aviator cable docked flush into the rear-left USB-C port with an extended tail exiting past the upper viewport edge.
-- **Projected 3D Layer Annotations:** While `isExploded` is true, 5 right-edge 3D anchor nodes project to 2D screen space (`Vector3.project(camera)`) to drive GPU-accelerated floating callout labels (`01 KEYCAPS` .. `05 CNC CASE`).
+- **Studio Environment & Custom Tungsten Chiaroscuro (`scene.ts`, `textures.ts`):** Full-bleed `100vw×100vh` WebGL stage with a custom procedural Warm Tungsten Studio PMREM environment (replacing cold white `RoomEnvironment`), `ACESFilmicToneMapping` (`exposure = 1.02`), procedural matte-black **Industrial Architect Desk Lamp** in the upper-left corner with warm tungsten bulb + soft volumetric light cone, primary `#FFD9A8` `SpotLight` (`penumbra: 0.88`, `decay: 1.6`, `2048×2048` `PCFSoftShadowMap`, `shadow.radius: 4`), dim `#9EB4CC` rear-right rim light (`0.28`), FBM organic `2048×1024` walnut desk with Sobel `normalMap` (`0.55`) & satin `roughnessMap` (`0.42–0.68`), and `1024×1024` multi-scale wool-felt deskmat (`repeat 4×2.5`) with 18,000 rasterized wool fibers, Sobel `normalMap` (`0.85`), `roughnessMap` (`0.96`), and stitched border.
+- **Rock-Solid Static 3-Angle Camera System (`studio` / `typing` / `detail`):** Zero mouse parallax or camera sway (0% wobble). Default `studio` 3/4 diagonal composition (~54% viewport width), `typing` front-center (~57% width, zero clipping), and `detail` 3/4 front-right transition via `650ms` cubic ease-out only when clicked or toggled.
+- **5-Layer Sculpted 3D Hardware & Sobel PBR Craft (`keyboardMesh.ts`, `textures.ts`):**
+  1. `Keycaps`: 68 welded smooth-beveled Cherry-profile 3D keycaps (`16.0u` exact, rounded vertical corners, multi-ring rounded top shoulder fillets, concave cylindrical/spherical finger dishes, convex spacebar, sculpted Row 0–4 heights) with `512×512` double-shot legends (`#1A1816` ink on `#DCD4C6` / `#9E9587` / `#D69745`), Sobel PBT micro-grain `normalMap` (`0.18`), `roughness: 0.82`, `metalness: 0.0`.
+  2. `Switches`: 68 switch housings + color-coded MX cross-stems (`InstancedMesh`) + pitch-dark recessed AO shadow cavity plane beneath keycaps.
+  3. `Plate`: 68-cutout perforated `ExtrudeGeometry` plate (`MeshPhysicalMaterial`) with Brass / Polycarbonate / FR4 / Aluminum PBR shaders.
+  4. `PCB`: 1.6mm FR4 board with high-res `CanvasTexture` (gold-copper traces, 68 hot-swap sockets, STM32 MCU, `KEYCRAFT REV 2.4`).
+  5. `CNC Case`: Smooth-filleted `MeshPhysicalMaterial` anodized chassis (`metalness: 0.78`, `roughness: 0.32`, `clearcoat: 0.08`, bead-blasted Sobel `normalMap`), deep dark recessed inner well, Poron foam, heavy baked rounded-box contact shadow on felt, and a flat-resting 30-turn `TubeGeometry` coiled aviator cable with woven Techflex Sobel `normalMap`, two-part metallic GX16 connector, and dedicated cable contact shadow.
+- **Real-Time 3D Material Updaters & Raycaster Right-Click:** Switching keycap theme, legend style (`classic`/`minimal`/`blank`), per-key custom accents (via 3D right-click Raycasting), plate material, CNC case finish, switch profile, or `Desk Lamp Ambience` updates Three.js textures/materials live with full previous-texture disposal (zero WebGL memory leaks).
+- **Ordered Right-Column SVG Leader Annotations:** While `isExploded` is true, 5 right-edge 3D anchor nodes project to 2D screen space (`Vector3.project(camera)`) and connect via hairline SVG elbow leader lines to an orderly non-overlapping right-side label column (`01 KEYCAPS` .. `05 CNC CASE`).
 
 ### Layer Z-Elevation Map
 

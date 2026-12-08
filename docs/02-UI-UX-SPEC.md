@@ -48,8 +48,8 @@ This document defines the exact visual system, spatial layout (**Option A — Bo
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-pill: 999px;
-  --topbar-height: 48px;
-  --tray-height: 206px;
+  --topbar-height: 42px;
+  --tray-height: 128px;
   --tray-collapsed-height: 38px;
 }
 ```
@@ -118,8 +118,10 @@ This document defines the exact visual system, spatial layout (**Option A — Bo
 
 ## 3. Window Typology Specification (5 Distinct Window Types)
 
-1. **Primary Studio Canvas Window:** Persistent deskmat environment housing the 2.5D keyboard and top bar.
-2. **Collapsible Bottom Drawer (Workbench Tray):** Docked along the bottom edge; toggles smoothly between `206px` expanded and `38px` collapsed (`[H]`).
+1. **Full-Bleed Primary Studio Canvas Window:** Edge-to-edge `100vw × 100vh` WebGL 3D desk environment with subtle cinematic edge vignette (`pointer-events: none`), never sliced by opaque solid bars.
+2. **Floating Warm Smoked Obsidian Chrome (`TopBar` + `BottomWorkbench`):**
+   - **Floating Minimalist Top Pill (`38px`, `top: 16px`, centered `max-content` pill `border-radius: 999px`):** Warm smoked obsidian glass (`rgba(19, 18, 16, 0.58)` + `backdrop-filter: blur(22px) saturate(125%)` + `1px` border + inset top highlight). Houses ONLY monogram `[K] KEYCRAFT`, hairline dividers, borderless inline telemetry (`ESC · Creamy`), `ID / EN` text toggle, pure icon triggers for *Audio HUD* & `?` (hover tooltips only, zero shortcut badges), and brushed brass `Summary · $XXX` pill.
+   - **Floating Bottom Studio Control Strip (`94px` expanded / `34px` collapsed via `[Alt+H]`, `bottom: 16px`, `max-width: 690px`, `border-radius: 16px`):** Industrial minimalist strip (Braun / Linear / Teenage Engineering) with 4 clean text tabs (`Switches`, `Keycaps`, `Hardware`, `Sound`) on the left, micro-links (`Studio · Typing · Detail`, `Explode`, `Reset`, `Collapse`) on the right, and a fluid `60px` single-row pill/swatch content strip free of boxy bordered dashboard cards.
 3. **Draggable Floating Palette (`Acoustic HUD`):** Invoked via `[A]` or Top Bar button. Compact (`260px × 148px`), freely draggable within viewport bounds via pointer drag handle. Displays live HTML5 Canvas frequency waveform, peak dB readout, active switch/plate acoustic tag, and quick mute toggle.
 4. **Contextual Popover Menu (Per-Keycap Right-Click):** Opens at pointer `(x, y)` (clamped inside viewport edges) when right-clicking any of the 68 keycaps.
    - Header: Key Legend & Event Code (e.g., `ENTER • KeyEnter`).
@@ -144,8 +146,8 @@ This document defines the exact visual system, spatial layout (**Option A — Bo
 | **Radio Cards (with Mini SVG)** | `01 Switches` tab | 4 switch profiles with stem color icon, actuation force (`g`), sound tag, and price delta. Selecting plays an instant sample click. |
 | **Color Swatch Palettes** | `02 Keycaps` & `03 Case` & Right-Click Menu | Multi-tone circular/pill swatches showing exact Alpha/Mod/Accent ratios with active brass ring indicator. |
 | **Segmented Control** | Top Bar (`ID / EN`), `02 Keycaps` (Legend Style: Classic / Minimal / Blank), `03 Plate` | Crisp pill/boxed switcher with sliding active thumb. |
-| **Range Slider** | `04 Sound Lab` (Master Volume `0–100%`, Stage Tilt Angle `0°–30°`) | Custom hairline track with tactile brass circular thumb + monospace readout. |
-| **Toggle Switch** | Top Bar (`Explode [E]`), `04 Sound Lab` (`Stabilizer Thock Boost`, `Desk Lamp Ambience`) | Smooth mechanical toggle switch with clear ON/OFF state contrast. |
+| **Range Slider** | `04 Sound Lab` (Master Volume `0–100%`) | Custom hairline track with tactile brass circular thumb + monospace readout. |
+| **Toggle Switch** | Floating Stage Pill (`Explode [Alt+E]`), `04 Sound Lab` (`Stabilizer Thock Boost`, `Desk Lamp Ambience`) | Smooth mechanical toggle switch with clear ON/OFF state contrast; `Desk Lamp Ambience` smoothly modulates Three.js warm tungsten spotlight intensity. |
 | **Text Input** | Slide-Over Summary / Presets Popover (Preset Name) | Styled dark input with `Enter` submit and **automatic global-typing pause** while focused (so typing a preset name does not fire studio hotkeys `E`/`A`/`H`). |
 | **Interactive Typing Test Strip** | `04 Sound Lab` | Optional short pangram / studio test phrase where typed characters light up in real time with live WPM counter. |
 
@@ -167,6 +169,6 @@ This document defines the exact visual system, spatial layout (**Option A — Bo
 
 - **Key Depression (`keydown`):** `40ms cubic-bezier(0.2, 0, 0, 1)` — 3D keycap mesh translates down cleanly along its local Y-axis with tactile acoustic trigger.
 - **Key Release (`keyup`):** `130ms cubic-bezier(0.22, 1, 0.36, 1)` — crisp spring return + upstroke acoustic tick.
-- **Curated 3-Angle Camera Presets (`left` / `center` / `right`):** Free 360° orbit and free zoom are intentionally disabled so users never break studio framing or clip below the desk. Switching presets (`KIRI | TENGAH | KANAN`) smoothly interpolates camera position and `lookAt` target via exponential damping (~600ms), paired with subtle pointer parallax (max `±1.5°`).
+- **Curated Static 3-Angle Camera Presets (`studio` / `typing` / `detail`):** 100% static rock-solid framing (0% mouse parallax or camera sway). Default `studio` preset mirrors `ref-moodboard.jpg` with a warm 3/4 diagonal composition (~54% viewport width) framing the stitched wool-felt deskmat, walnut desk, coiled aviator cable, and upper-left architect desk lamp; `typing` gives a balanced front-center view (~57% width, zero edge clipping); `detail` highlights the right CNC chamfer, `ENTER`, and arrow cluster. Switching presets transitions smoothly via `650ms` cubic ease-out.
 - **5-Layer Exploded Transition:** Smooth vertical separation along the 3D Y-axis (`Keycaps`, `Switches`, `Plate`, `PCB`, `Case`) paired with studio angle framing and hardware callouts.
 - **Accessibility:** Respect `@media (prefers-reduced-motion: reduce)` by disabling mouse parallax and snapping camera presets without prolonged motion.
