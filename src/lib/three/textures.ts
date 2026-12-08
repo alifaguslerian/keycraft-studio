@@ -348,28 +348,28 @@ export function createStudioEnvironment(renderer: THREE.WebGLRenderer): THREE.We
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x0f0d0c);
 
-  // Warm tungsten softbox on upper-left
+  // Warm tungsten softbox on upper-left (boosted for rich studio reflections)
   const warmBox = new THREE.Mesh(
-    new THREE.PlaneGeometry(18, 12),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe0b2).multiplyScalar(2.4), side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(20, 14),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd7a1).multiplyScalar(3.1), side: THREE.DoubleSide })
   );
   warmBox.position.set(-14, 12, 6);
   warmBox.lookAt(0, 0, 0);
   envScene.add(warmBox);
 
-  // Soft overhead studio strip
+  // Soft overhead warm-neutral studio strip
   const topStrip = new THREE.Mesh(
     new THREE.PlaneGeometry(24, 6),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf5e8d8).multiplyScalar(1.35), side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf7e6cf).multiplyScalar(1.55), side: THREE.DoubleSide })
   );
   topStrip.position.set(0, 16, -2);
   topStrip.rotation.x = Math.PI / 2;
   envScene.add(topStrip);
 
-  // Subtle cool rim softbox on right
+  // Delicate cool rim softbox on right (restrained so warm keycaps stay warm)
   const coolRim = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 10),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(0x9ec0e6).multiplyScalar(1.25), side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(12, 9),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(0xa6c2df).multiplyScalar(0.95), side: THREE.DoubleSide })
   );
   coolRim.position.set(16, 7, -6);
   coolRim.lookAt(0, 0, 0);

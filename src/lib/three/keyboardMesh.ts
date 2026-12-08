@@ -319,27 +319,31 @@ export function buildKeyboard3D(): KeyboardRigResult {
   // Cache sculpted geometries by (widthU + row + spacebar) to minimize GPU buffers
   const geomCache = new Map<string, THREE.BufferGeometry>();
 
-  // Shared matte PBT side-wall materials per role
+  // Shared warm-matched matte PBT side-wall materials per role (prevents cool/blue-grey skirt cast)
+  const warmShadowTint = new THREE.Color('#3b2f24');
+  const makeWarmSkirtColor = (hex: string, mix: number) =>
+    new THREE.Color(hex).lerp(warmShadowTint, mix);
+
   const sideMatByRole: Record<KeyDef['role'], THREE.MeshStandardMaterial> = {
     alpha: new THREE.MeshStandardMaterial({
-      color: new THREE.Color(theme.alphaBg).multiplyScalar(0.88),
-      roughness: 0.68,
-      metalness: 0.02
+      color: makeWarmSkirtColor(theme.alphaBg, 0.14),
+      roughness: 0.64,
+      metalness: 0.01
     }),
     mod: new THREE.MeshStandardMaterial({
-      color: new THREE.Color(theme.modBg).multiplyScalar(0.86),
-      roughness: 0.7,
-      metalness: 0.02
+      color: makeWarmSkirtColor(theme.modBg, 0.16),
+      roughness: 0.66,
+      metalness: 0.01
     }),
     accent: new THREE.MeshStandardMaterial({
-      color: new THREE.Color(theme.accentBg).multiplyScalar(0.86),
-      roughness: 0.64,
-      metalness: 0.04
+      color: makeWarmSkirtColor(theme.accentBg, 0.18),
+      roughness: 0.6,
+      metalness: 0.02
     }),
     space: new THREE.MeshStandardMaterial({
-      color: new THREE.Color(theme.alphaBg).multiplyScalar(0.88),
-      roughness: 0.68,
-      metalness: 0.02
+      color: makeWarmSkirtColor(theme.alphaBg, 0.14),
+      roughness: 0.64,
+      metalness: 0.01
     })
   };
   Object.values(sideMatByRole).forEach((m) => disposables.push(m));
@@ -402,7 +406,7 @@ export function buildKeyboard3D(): KeyboardRigResult {
   kbBody.localToWorld(usbPortWorldAnchor);
 
   // --- 3. Procedural 3D Coiled Aviator Cable (Physically Docked into USB-C Port) ---
-  const cableGroup = buildCoiledAviatorCable(usbPortWorldAnchor, disposables);
+  const cableGroup = buildCoiledAviatorCable(usbPortWorldAnchor, metalBump, disposables);
   root.add(cableGroup);
 
   return {
@@ -424,43 +428,51 @@ export function buildKeyboard3D(): KeyboardRigResult {
  */
 function buildCoiledAviatorCable(
   portAnchor: THREE.Vector3,
+  metalBump: THREE.CanvasTexture,
   disposables: { dispose: () => void }[]
 ): THREE.Group {
   const group = new THREE.Group();
 
   const deskY = 0.24; // Top of felt deskmat
   const coilRadius = 0.56;
-  const cableRadius = 0.165;
+  const cableRadius = 0.17;
   const coilCenterY = deskY + coilRadius + cableRadius * 0.35;
 
+  // Braided Techflex charcoal with warm satin sheen so coils stand out clearly on dark felt
   const cordMat = new THREE.MeshStandardMaterial({
-    color: 0x262422,
-    roughness: 0.72,
-    metalness: 0.08
+    color: 0x3a3632,
+    roughness: 0.42,
+    metalness: 0.24,
+    bumpMap: metalBump,
+    bumpScale: 0.015
   });
 
   const plugMat = new THREE.MeshStandardMaterial({
-    color: 0x3b3835,
-    metalness: 0.78,
-    roughness: 0.32
+    color: 0x524e48,
+    metalness: 0.82,
+    roughness: 0.26,
+    bumpMap: metalBump,
+    bumpScale: 0.008
   });
 
   const brassRingMat = new THREE.MeshStandardMaterial({
-    color: 0xd49b54,
-    metalness: 0.88,
-    roughness: 0.25
-  });
-
-  const aviatorMetalMat = new THREE.MeshStandardMaterial({
-    color: 0x9b9790,
+    color: 0xdfa358,
     metalness: 0.9,
     roughness: 0.22
   });
 
+  const aviatorMetalMat = new THREE.MeshStandardMaterial({
+    color: 0xbbb5ab,
+    metalness: 0.92,
+    roughness: 0.18,
+    bumpMap: metalBump,
+    bumpScale: 0.006
+  });
+
   const aviatorDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x2b2927,
-    metalness: 0.65,
-    roughness: 0.42
+    color: 0x35322f,
+    metalness: 0.68,
+    roughness: 0.36
   });
 
   disposables.push(cordMat, plugMat, brassRingMat, aviatorMetalMat, aviatorDarkMat);

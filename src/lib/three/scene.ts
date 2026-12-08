@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { buildKeyboard3D, CASE_OUTER_D, CASE_OUTER_W } from './keyboardMesh';
 import {
   createContactShadowTexture,
@@ -8,11 +7,42 @@ import {
   createWalnutTextures
 } from './textures';
 
+export type CameraPreset = 'left' | 'center' | 'right';
+
 export interface StudioSceneHandle {
+  setCameraPreset: (preset: CameraPreset) => void;
   dispose: () => void;
 }
 
-function createRoundedDeskmatGeometry(w: number, d: number, thickness: number, radius: number): THREE.ExtrudeGeometry {
+interface CameraRigPreset {
+  position: THREE.Vector3;
+  target: THREE.Vector3;
+}
+
+const CAMERA_PRESETS: Record<CameraPreset, CameraRigPreset> = {
+  // 3/4 front-left studio wide angle highlighting CNC case thickness, ESC amber cap, deskmat & walnut desk
+  left: {
+    position: new THREE.Vector3(-20.5, 22.8, 32.5),
+    target: new THREE.Vector3(-0.8, 0.4, 0.2)
+  },
+  // Symmetrical front-center studio wide hero with generous deskmat & lower breathing room
+  center: {
+    position: new THREE.Vector3(0.0, 26.2, 35.5),
+    target: new THREE.Vector3(0.0, 0.0, 1.4)
+  },
+  // 3/4 front-right studio wide angle highlighting Enter key, arrow cluster & coiled cable
+  right: {
+    position: new THREE.Vector3(20.5, 22.8, 32.5),
+    target: new THREE.Vector3(0.8, 0.4, 0.2)
+  }
+};
+
+function createRoundedDeskmatGeometry(
+  w: number,
+  d: number,
+  thickness: number,
+  radius: number
+): THREE.ExtrudeGeometry {
   const s = new THREE.Shape();
   const hw = w / 2;
   const hd = d / 2;
@@ -40,7 +70,10 @@ function createRoundedDeskmatGeometry(w: number, d: number, thickness: number, r
   return geom;
 }
 
-export function createStudioScene(container: HTMLElement): StudioSceneHandle {
+export function createStudioScene(
+  container: HTMLElement,
+  initialPreset: CameraPreset = 'center'
+): StudioSceneHandle {
   const disposables: { dispose: () => void }[] = [];
 
   // 1. Renderer
@@ -53,48 +86,62 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.18;
   container.appendChild(renderer.domElement);
 
   // 2. Scene & Procedural Studio Softbox Environment
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x110e0c);
-  scene.fog = new THREE.FogExp2(0x110e0c, 0.0085);
+  scene.fog = new THREE.FogExp2(0x110e0c, 0.0045);
 
   const envRT = createStudioEnvironment(renderer);
   scene.environment = envRT.texture;
   disposables.push(envRT);
 
-  // 3. Stately 3/4 Studio Camera
+  // 3. Curated 3-Angle Camera Rig + Subtle Mouse Parallax (±1.5 deg max)
   const camera = new THREE.PerspectiveCamera(
-    33,
+    36,
     Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight),
     0.5,
-    180
+    220
   );
-  camera.position.set(-7.5, 19.2, 24.8);
 
-  // 4. Smooth Constrained OrbitControls (cannot clip below desk)
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0.2, 0.9, -0.6);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.055;
-  controls.enablePan = false;
-  controls.minDistance = 17;
-  controls.maxDistance = 42;
-  controls.minPolarAngle = 0.24;
-  controls.maxPolarAngle = Math.PI / 2 - 0.16;
-  controls.minAzimuthAngle = -Math.PI / 2.4;
-  controls.maxAzimuthAngle = Math.PI / 2.4;
-  controls.update();
+  let activePreset: CameraPreset = initialPreset;
+  const currentPos = CAMERA_PRESETS[activePreset].position.clone();
+  const currentTarget = CAMERA_PRESETS[activePreset].target.clone();
+  const desiredPos = currentPos.clone();
+  const desiredTarget = currentTarget.clone();
 
-  // 5. Studio Lighting (Warm Tungsten Top-Left Key + Cool Right Rim)
-  const hemiLight = new THREE.HemisphereLight(0x4b3d31, 0x120f0d, 0.48);
+  // Normalized cursor (-1..1) for subtle parallax
+  let pointerNormX = 0;
+  let pointerNormY = 0;
+  let smoothPtrX = 0;
+  let smoothPtrY = 0;
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const handlePointerMove = (e: PointerEvent) => {
+    if (prefersReducedMotion) return;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    pointerNormX = (e.clientX / w - 0.5) * 2;
+    pointerNormY = (e.clientY / h - 0.5) * 2;
+  };
+
+  window.addEventListener('pointermove', handlePointerMove, { passive: true });
+
+  camera.position.copy(currentPos);
+  camera.lookAt(currentTarget);
+
+  // 4. Studio Lighting — Stronger Warm Tungsten Top-Left + Delicate Cool Right Rim
+  const hemiLight = new THREE.HemisphereLight(0x5b4839, 0x1a1410, 0.58);
   scene.add(hemiLight);
 
-  // Primary Warm Tungsten Key Directional Light (casts crisp soft PCF shadows)
-  const keyLight = new THREE.DirectionalLight(0xffd7a3, 2.65);
-  keyLight.position.set(-18, 24, 14);
+  // Primary Warm Tungsten Key Directional Light (casts soft PCF shadows)
+  const keyLight = new THREE.DirectionalLight(0xffcf8e, 3.35);
+  keyLight.position.set(-19, 23, 13);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.width = 2048;
   keyLight.shadow.mapSize.height = 2048;
@@ -109,30 +156,30 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
   keyLight.shadow.normalBias = 0.02;
   scene.add(keyLight);
 
-  // Warm Desk-Lamp Pool SpotLight from top-left
-  const lampSpot = new THREE.SpotLight(0xffc987, 36, 52, Math.PI / 4.2, 0.72, 1.5);
-  lampSpot.position.set(-16, 15, -6);
-  lampSpot.target.position.set(-3, 0.5, -1);
+  // Dramatic Warm Desk-Lamp Pool SpotLight sweeping across left walnut desk, felt & CNC bevel
+  const lampSpot = new THREE.SpotLight(0xffc070, 82, 58, Math.PI / 3.4, 0.82, 1.35);
+  lampSpot.position.set(-17, 15.5, -4);
+  lampSpot.target.position.set(-4.5, 0.4, -0.5);
   scene.add(lampSpot);
   scene.add(lampSpot.target);
 
-  // Cool Subtle Rim Light from right-rear to highlight CNC chamfers & keycap bevels
-  const rimLight = new THREE.DirectionalLight(0xa3c2e6, 0.95);
+  // Subtle Cool Rim Light from right-rear (balanced so keycap skirts stay warm)
+  const rimLight = new THREE.DirectionalLight(0xa6c0dc, 0.72);
   rimLight.position.set(22, 11, -14);
   scene.add(rimLight);
 
-  // 6. Warm Dark Walnut Studio Desk
+  // 5. Warm Dark Walnut Studio Desk
   const walnut = createWalnutTextures();
   disposables.push(walnut.map, walnut.bumpMap);
 
-  const deskGeom = new THREE.PlaneGeometry(140, 90);
+  const deskGeom = new THREE.PlaneGeometry(180, 120);
   deskGeom.rotateX(-Math.PI / 2);
   const deskMat = new THREE.MeshStandardMaterial({
     map: walnut.map,
     bumpMap: walnut.bumpMap,
-    bumpScale: 0.04,
-    roughness: 0.68,
-    metalness: 0.04
+    bumpScale: 0.045,
+    roughness: 0.64,
+    metalness: 0.05
   });
   disposables.push(deskGeom, deskMat);
 
@@ -141,7 +188,7 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
   deskMesh.receiveShadow = true;
   scene.add(deskMesh);
 
-  // 7. Matte Dark-Charcoal Wool Felt Deskmat (rounded soft edges)
+  // 6. Matte Dark-Charcoal Wool Felt Deskmat (rounded soft edges)
   const felt = createFeltTextures();
   disposables.push(felt.map, felt.bumpMap);
 
@@ -151,7 +198,7 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
     map: felt.map,
     bumpMap: felt.bumpMap,
     bumpScale: 0.045,
-    roughness: 0.94,
+    roughness: 0.92,
     metalness: 0.01
   });
   disposables.push(deskmatGeom, deskmatMat);
@@ -162,7 +209,7 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
   deskmatMesh.castShadow = true;
   scene.add(deskmatMesh);
 
-  // 8. Grounded Contact Shadow right underneath the CNC keyboard
+  // 7. Grounded Contact Shadow right underneath the CNC keyboard
   const shadowTex = createContactShadowTexture();
   disposables.push(shadowTex);
 
@@ -171,7 +218,7 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
   const contactMat = new THREE.MeshBasicMaterial({
     map: shadowTex,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.9,
     depthWrite: false
   });
   disposables.push(contactGeom, contactMat);
@@ -180,11 +227,11 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
   contactShadow.position.set(0.35, matThickness + 0.085, 0.25);
   scene.add(contactShadow);
 
-  // 9. 65% Compact (68-key, 16.0u) 3D Keyboard + Coiled Aviator Cable
+  // 8. 65% Compact (68-key, 16.0u) 3D Keyboard + Coiled Aviator Cable
   const keyboardRig = buildKeyboard3D();
   scene.add(keyboardRig.group);
 
-  // 10. Resize Observer
+  // 9. Resize Observer
   const handleResize = () => {
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
@@ -196,24 +243,61 @@ export function createStudioScene(container: HTMLElement): StudioSceneHandle {
   const resizeObserver = new ResizeObserver(handleResize);
   resizeObserver.observe(container);
 
-  // 11. Animation Loop (60fps damped OrbitControls)
+  // 10. Animation Loop (~600ms smooth damped preset transition + ±1.5° subtle parallax)
   let rafId = 0;
   let disposed = false;
+  let lastTime = performance.now();
 
-  const animate = () => {
+  const offsetVec = new THREE.Vector3();
+  const parallaxQuatY = new THREE.Quaternion();
+  const parallaxQuatX = new THREE.Quaternion();
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const rightAxis = new THREE.Vector3(1, 0, 0);
+  const maxParallaxRad = THREE.MathUtils.degToRad(1.5);
+
+  const animate = (now: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(animate);
-    controls.update();
+
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+
+    // Exponential damping factor (~600ms smooth settle)
+    const camAlpha = prefersReducedMotion ? 1 : 1 - Math.exp(-dt * 6.5);
+    const ptrAlpha = 1 - Math.exp(-dt * 4.5);
+
+    currentPos.lerp(desiredPos, camAlpha);
+    currentTarget.lerp(desiredTarget, camAlpha);
+
+    smoothPtrX += (pointerNormX - smoothPtrX) * ptrAlpha;
+    smoothPtrY += (pointerNormY - smoothPtrY) * ptrAlpha;
+
+    // Apply subtle ±1.5 deg orbital parallax around currentTarget
+    offsetVec.copy(currentPos).sub(currentTarget);
+    if (!prefersReducedMotion) {
+      parallaxQuatY.setFromAxisAngle(upAxis, -smoothPtrX * maxParallaxRad);
+      parallaxQuatX.setFromAxisAngle(rightAxis, -smoothPtrY * (maxParallaxRad * 0.65));
+      offsetVec.applyQuaternion(parallaxQuatY).applyQuaternion(parallaxQuatX);
+    }
+
+    camera.position.copy(currentTarget).add(offsetVec);
+    camera.lookAt(currentTarget);
+
     renderer.render(scene, camera);
   };
   rafId = requestAnimationFrame(animate);
 
   return {
+    setCameraPreset: (preset: CameraPreset) => {
+      activePreset = preset;
+      desiredPos.copy(CAMERA_PRESETS[preset].position);
+      desiredTarget.copy(CAMERA_PRESETS[preset].target);
+    },
     dispose: () => {
       disposed = true;
       cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', handlePointerMove);
       resizeObserver.disconnect();
-      controls.dispose();
       keyboardRig.dispose();
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
