@@ -6,15 +6,22 @@ export interface TranslationSchema {
     model: string;
   };
   topbar: {
-    readyTelemetry: string;
+    workbench: string;
     explode: string;
-    audioHud: string;
+    soundLab: string;
     presets: string;
     specTooltip: string;
     summary: string;
+    saveBuild: string;
     langToggleAria: string;
+    hidePanel: string;
+    showPanel: string;
   };
   stage: {
+    camStudio: string;
+    camTyping: string;
+    camDetail: string;
+    cameraAria: string;
     typingHint: string;
     explodedHint: string;
     rightClickHint: string;
@@ -26,13 +33,11 @@ export interface TranslationSchema {
     pcbSubtitle: string;
   };
   workbench: {
-    tabSwitches: string;
-    tabKeycaps: string;
-    tabPlateCase: string;
-    tabSoundLab: string;
+    secSwitch: string;
+    secKeycaps: string;
+    secHardware: string;
+    secAcoustics: string;
     resetBuild: string;
-    collapse: string;
-    expand: string;
     actuationLabel: string;
     travelLabel: string;
     included: string;
@@ -41,28 +46,27 @@ export interface TranslationSchema {
     legendClassic: string;
     legendMinimal: string;
     legendBlank: string;
-    customAccentsTitle: string;
     customAccentsHint: string;
     resetAccents: string;
     plateSection: string;
     caseSection: string;
     volumeLabel: string;
-    tiltLabel: string;
     stabilizerBoost: string;
     deskLamp: string;
-    typingTestLabel: string;
+    testSoundBtn: string;
+    playingDemo: string;
     typingTestReset: string;
     wpmLabel: string;
-    accuracyLabel: string;
     typingPhrase: string;
   };
   hud: {
     title: string;
-    dragHint: string;
+    soundProfilePrefix: string;
     peakDb: string;
     mute: string;
     unmute: string;
     close: string;
+    playDemo: string;
     idleSignal: string;
   };
   contextMenu: {
@@ -129,18 +133,25 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       model: 'TYPE-65'
     },
     topbar: {
-      readyTelemetry: 'Ketik di keyboard fisik atau klik tombol 2.5D',
-      explode: 'Explode',
-      audioHud: 'Audio HUD',
+      workbench: 'Workbench',
+      explode: 'Explode 3D',
+      soundLab: 'Sound Lab',
       presets: 'Preset',
-      specTooltip: 'Inspektor Spesifikasi UI/UX (12 Materi)',
+      specTooltip: 'Inspektor UI/UX (12 Materi)',
       summary: 'Ringkasan',
-      langToggleAria: 'Ganti bahasa Indonesia atau Inggris'
+      saveBuild: 'Simpan',
+      langToggleAria: 'Ganti bahasa Indonesia atau Inggris',
+      hidePanel: 'Sembunyikan Panel (Alt+H)',
+      showPanel: 'Tampilkan Panel (Alt+H)'
     },
     stage: {
-      typingHint: 'Ketik langsung di keyboard Anda · Klik kanan keycap untuk warna aksen',
+      camStudio: 'Studio',
+      camTyping: 'Ketik',
+      camDetail: 'Detail',
+      cameraAria: 'Sudut Kamera Studio',
+      typingHint: 'Ketik langsung di keyboard Anda · Klik kanan tombol 3D untuk aksen warna',
       explodedHint: 'Mode 5-Layer Exploded Aktif · Tekan Alt+E untuk merakit kembali',
-      rightClickHint: 'Klik kanan tombol',
+      rightClickHint: 'Klik kanan tombol 3D',
       layerKeycaps: '01 KEYCAPS',
       layerSwitches: '02 SWITCHES',
       layerPlate: '03 PLATE',
@@ -149,44 +160,41 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       pcbSubtitle: 'FR4 1.6mm · Hot-Swap · USB-C'
     },
     workbench: {
-      tabSwitches: '01 Switches',
-      tabKeycaps: '02 Keycaps',
-      tabPlateCase: '03 Plate & Case',
-      tabSoundLab: '04 Sound Lab',
-      resetBuild: 'Reset',
-      collapse: 'Lipat',
-      expand: 'Buka',
+      secSwitch: '01 / PILIHAN SWITCH',
+      secKeycaps: '02 / KEYCAP & LEGENDA',
+      secHardware: '03 / PLATE & CHASSIS',
+      secAcoustics: '04 / AKUSTIK & UJI SUARA',
+      resetBuild: 'Reset Rakitan',
       actuationLabel: 'Aktuasi',
       travelLabel: 'Travel',
-      included: 'Termasuk',
-      themeSection: 'Tema Keycap (PBT Double-Shot)',
-      legendSection: 'Gaya Legenda',
+      included: 'Std',
+      themeSection: 'Tema Keycap',
+      legendSection: 'Legenda',
       legendClassic: 'Klasik',
       legendMinimal: 'Minimal',
       legendBlank: 'Polos',
-      customAccentsTitle: 'Aksen Per-Tombol',
-      customAccentsHint: 'Klik kanan tombol mana pun di panggung untuk mengganti warna aksennya.',
+      customAccentsHint: 'Klik kanan tombol 3D untuk aksen warna',
       resetAccents: 'Reset Aksen',
-      plateSection: 'Material Plate (Memengaruhi Akustik)',
-      caseSection: 'Finishing Case CNC',
-      volumeLabel: 'Volume Master',
-      tiltLabel: 'Sudut Kamera',
-      stabilizerBoost: 'Stabilizer Thock Boost',
-      deskLamp: 'Lampu Meja Hangat',
-      typingTestLabel: 'Uji Ketik Studio',
-      typingTestReset: 'Ulang',
+      plateSection: 'Switch Plate',
+      caseSection: 'Chassis CNC',
+      volumeLabel: 'Volume',
+      stabilizerBoost: 'Stab Boost',
+      deskLamp: 'Lampu Meja',
+      testSoundBtn: 'UJI SUARA KETIKAN',
+      playingDemo: 'MEMUTAR DEMO...',
+      typingTestReset: 'Ulang Tes',
       wpmLabel: 'WPM',
-      accuracyLabel: 'Akurasi',
-      typingPhrase: 'the quick brown fox jumps over the lazy studio desk'
+      typingPhrase: 'the quick brown fox jumps over the studio desk'
     },
     hud: {
-      title: 'AKUSTIK STUDIO',
-      dragHint: 'Geser bebas',
+      title: 'MODE UJI AKUSTIK',
+      soundProfilePrefix: 'PROFIL SUARA',
       peakDb: 'PEAK',
       mute: 'Bisukan',
       unmute: 'Aktifkan Suara',
       close: 'Tutup',
-      idleSignal: 'Siap menerima ketukan tombol...'
+      playDemo: 'Putar Demo Ketikan',
+      idleSignal: 'Ketik di keyboard atau klik tombol 3D'
     },
     contextMenu: {
       accentTitle: 'Warna Aksen Keycap',
@@ -250,18 +258,25 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       model: 'TYPE-65'
     },
     topbar: {
-      readyTelemetry: 'Type on your physical keyboard or click any 2.5D key',
-      explode: 'Explode',
-      audioHud: 'Audio HUD',
+      workbench: 'Workbench',
+      explode: 'Explode 3D',
+      soundLab: 'Sound Lab',
       presets: 'Presets',
-      specTooltip: 'UI/UX Spec Inspector (12 Course Topics)',
+      specTooltip: 'UI/UX Spec Inspector (12 Topics)',
       summary: 'Summary',
-      langToggleAria: 'Switch between Indonesian and English'
+      saveBuild: 'Save Build',
+      langToggleAria: 'Switch between Indonesian and English',
+      hidePanel: 'Hide Panel (Alt+H)',
+      showPanel: 'Show Panel (Alt+H)'
     },
     stage: {
-      typingHint: 'Type on your physical keyboard · Right-click any keycap for custom accents',
+      camStudio: 'Studio',
+      camTyping: 'Typing',
+      camDetail: 'Detail',
+      cameraAria: 'Studio Camera Angle',
+      typingHint: 'Type on your physical keyboard · Right-click any 3D keycap for accents',
       explodedHint: '5-Layer Exploded View Active · Press Alt+E to reassemble',
-      rightClickHint: 'Right-click any key',
+      rightClickHint: 'Right-click any 3D key',
       layerKeycaps: '01 KEYCAPS',
       layerSwitches: '02 SWITCHES',
       layerPlate: '03 PLATE',
@@ -270,44 +285,41 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       pcbSubtitle: 'FR4 1.6mm · Hot-Swap · USB-C'
     },
     workbench: {
-      tabSwitches: '01 Switches',
-      tabKeycaps: '02 Keycaps',
-      tabPlateCase: '03 Plate & Case',
-      tabSoundLab: '04 Sound Lab',
-      resetBuild: 'Reset',
-      collapse: 'Collapse',
-      expand: 'Expand',
+      secSwitch: '01 / SWITCH SELECTION',
+      secKeycaps: '02 / KEYCAPS & LEGENDS',
+      secHardware: '03 / PLATE & CHASSIS',
+      secAcoustics: '04 / ACOUSTICS & TESTING',
+      resetBuild: 'Reset Build',
       actuationLabel: 'Actuation',
       travelLabel: 'Travel',
-      included: 'Included',
-      themeSection: 'Keycap Theme (PBT Double-Shot)',
-      legendSection: 'Legend Style',
+      included: 'Std',
+      themeSection: 'Keycap Theme',
+      legendSection: 'Legends',
       legendClassic: 'Classic',
       legendMinimal: 'Minimal',
       legendBlank: 'Blank',
-      customAccentsTitle: 'Per-Key Accents',
-      customAccentsHint: 'Right-click any keycap on stage to override its accent color.',
+      customAccentsHint: 'Right-click any 3D keycap to customize',
       resetAccents: 'Reset Accents',
-      plateSection: 'Plate Material (Shapes Acoustics)',
-      caseSection: 'CNC Case Finish',
-      volumeLabel: 'Master Volume',
-      tiltLabel: 'Camera Tilt',
-      stabilizerBoost: 'Stabilizer Thock Boost',
-      deskLamp: 'Warm Desk Lamp',
-      typingTestLabel: 'Studio Typing Test',
+      plateSection: 'Switch Plate',
+      caseSection: 'CNC Chassis',
+      volumeLabel: 'Volume',
+      stabilizerBoost: 'Stab Boost',
+      deskLamp: 'Desk Lamp',
+      testSoundBtn: 'PRESS KEYS TO TEST SOUND',
+      playingDemo: 'PLAYING DEMO...',
       typingTestReset: 'Reset',
       wpmLabel: 'WPM',
-      accuracyLabel: 'Accuracy',
-      typingPhrase: 'the quick brown fox jumps over the lazy studio desk'
+      typingPhrase: 'the quick brown fox jumps over the studio desk'
     },
     hud: {
-      title: 'STUDIO ACOUSTICS',
-      dragHint: 'Drag anywhere',
+      title: 'SOUND TEST MODE',
+      soundProfilePrefix: 'SOUND PROFILE',
       peakDb: 'PEAK',
       mute: 'Mute',
       unmute: 'Unmute',
       close: 'Close',
-      idleSignal: 'Waiting for keystroke signal...'
+      playDemo: 'Play Typing Demo',
+      idleSignal: 'Type on keyboard or click any 3D key'
     },
     contextMenu: {
       accentTitle: 'Keycap Accent Color',

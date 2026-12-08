@@ -1,6 +1,5 @@
 import './styles/tokens.css';
 import './styles/reset.css';
-import './styles/keyboard-3d.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
 

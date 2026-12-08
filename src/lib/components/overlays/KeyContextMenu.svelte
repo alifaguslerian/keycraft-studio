@@ -121,7 +121,7 @@
     left: 0;
     width: 248px;
     border-radius: var(--radius-md);
-    background: var(--surface-panel);
+    background: var(--surface-panel-solid);
     border: 1px solid var(--border-strong);
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
     z-index: var(--z-context);

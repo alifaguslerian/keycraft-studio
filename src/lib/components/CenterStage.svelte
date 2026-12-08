@@ -1,34 +1,22 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import { soundEngine } from '../audio/soundEngine';
-  import type { SwitchId } from '../data/catalog';
   import { KEY_BY_CODE } from '../data/layout65';
   import { studio } from '../state/studio.svelte';
   import type { LayerId } from '../three/keyboardMesh';
   import {
     createStudioScene,
-    type CameraPreset,
     type ProjectedLayerPoint,
     type StudioSceneHandle
   } from '../three/scene';
 
-  const CAMERA_OPTIONS: { id: CameraPreset; label: string }[] = [
-    { id: 'left', label: 'KIRI' },
-    { id: 'center', label: 'TENGAH' },
-    { id: 'right', label: 'KANAN' }
-  ];
-
-  const SWITCH_QUICK_OPTIONS: { id: SwitchId; label: string }[] = [
-    { id: 'creamy-linear', label: 'Creamy' },
-    { id: 'deep-thock', label: 'Thock' },
-    { id: 'crisp-clicky', label: 'Clicky' },
-    { id: 'muted-silent', label: 'Silent' }
-  ];
-
   const LAYER_ORDER: LayerId[] = ['keycaps', 'switches', 'plate', 'pcb', 'case'];
+  const LABEL_BOX_WIDTH = 176;
+  const LABEL_RIGHT_MARGIN = 22;
 
   let stageContainer = $state<HTMLDivElement | null>(null);
-  let activePreset = $state<CameraPreset>('center');
+  let stageWidth = $state(1366);
+  let stageHeight = $state(768);
   let sceneHandle = $state<StudioSceneHandle | null>(null);
   let layerPoints = $state<Record<LayerId, ProjectedLayerPoint> | null>(null);
 
@@ -47,7 +35,7 @@
     },
     pcb: {
       title: studio.t.stage.layerPcb,
-      meta: 'FR4 1.6mm · Hot-Swap'
+      meta: studio.t.stage.pcbSubtitle
     },
     case: {
       title: studio.t.stage.layerCase,
@@ -55,32 +43,68 @@
     }
   });
 
-  function selectCamera(preset: CameraPreset): void {
-    activePreset = preset;
-    sceneHandle?.setCameraPreset(preset);
-  }
+  // Orderly right-column 5-layer annotations + SVG elbow leader lines
+  // Respects Floating Top Pill (top: 76px) and Slim Control Strip (bottom: 126px or 64px)
+  const leaderItems = $derived.by(() => {
+    if (!studio.isExploded || !layerPoints) return [];
+    const usableTop = 76;
+    const bottomClearance = studio.isTrayCollapsed ? 68 : 128;
+    const usableBottom = Math.max(usableTop + 215, stageHeight - bottomClearance);
+    const bandH = usableBottom - usableTop;
+    const step = bandH / LAYER_ORDER.length;
+    const boxLeftX = Math.max(240, stageWidth - LABEL_RIGHT_MARGIN - LABEL_BOX_WIDTH);
 
-  function selectSwitchQuick(id: SwitchId): void {
-    studio.switchType = id;
-    soundEngine.playKeystroke({
-      switchType: id,
-      plateMaterial: studio.plateMaterial,
-      volume: studio.volume,
-      isMuted: studio.isMuted,
-      phase: 'down'
+    return LAYER_ORDER.map((id, idx) => {
+      const pt = layerPoints![id];
+      const boxCenterY = Math.round(usableTop + step * (idx + 0.5));
+      const anchorX = pt ? Math.min(pt.x, boxLeftX - 36) : boxLeftX - 48;
+      const anchorY = pt ? Math.min(Math.max(64, pt.y), stageHeight - 64) : boxCenterY;
+      const kneeX = Math.round(boxLeftX - 24);
+
+      return {
+        id,
+        info: layerLabels[id],
+        visible: pt?.visible ?? false,
+        anchorX,
+        anchorY,
+        boxLeftX,
+        boxCenterY,
+        polylinePoints: `${anchorX},${anchorY} ${kneeX},${boxCenterY} ${boxLeftX},${boxCenterY}`
+      };
     });
-  }
+  });
+
+  let sizeObserver: ResizeObserver | null = null;
 
   onMount(() => {
     if (!stageContainer) return;
 
+    stageWidth = stageContainer.clientWidth || window.innerWidth;
+    stageHeight = stageContainer.clientHeight || window.innerHeight;
+
+    sizeObserver = new ResizeObserver(() => {
+      if (!stageContainer) return;
+      stageWidth = stageContainer.clientWidth;
+      stageHeight = stageContainer.clientHeight;
+    });
+    sizeObserver.observe(stageContainer);
+
     sceneHandle = createStudioScene(
       stageContainer,
-      activePreset,
-      studio.switchType,
-      studio.plateMaterial,
+      studio.cameraPreset,
+      {
+        switchType: studio.switchType,
+        keycapTheme: studio.keycapTheme,
+        legendStyle: studio.legendStyle,
+        plateMaterial: studio.plateMaterial,
+        caseFinish: studio.caseFinish,
+        customKeyAccents: studio.customKeyAccents
+      },
+      studio.isTrayCollapsed,
+      studio.deskLampAmbience,
       {
         onKeyPress: (code) => {
+          studio.closeContextMenu();
           const keyDef = KEY_BY_CODE[code];
           studio.pressKey(code, keyDef?.label || code);
           soundEngine.playKeystroke({
@@ -106,6 +130,9 @@
             phase: 'up'
           });
         },
+        onKeyContextMenu: (code, clientX, clientY) => {
+          studio.openContextMenu(clientX, clientY, code);
+        },
         onLayerPositions: (pts) => {
           layerPoints = pts;
         }
@@ -113,13 +140,26 @@
     );
   });
 
-  // Sync studio reactive state -> 3D Three.js rig
+  // Sync reactive studio state -> Three.js 3D scene
+  $effect(() => {
+    if (!sceneHandle) return;
+    sceneHandle.setCameraPreset(studio.cameraPreset);
+  });
+
   $effect(() => {
     if (!sceneHandle) return;
     sceneHandle.setExploded(studio.isExploded);
-    if (!studio.isExploded) {
-      layerPoints = null;
-    }
+    if (!studio.isExploded) layerPoints = null;
+  });
+
+  $effect(() => {
+    if (!sceneHandle) return;
+    sceneHandle.setTrayCollapsed(studio.isTrayCollapsed);
+  });
+
+  $effect(() => {
+    if (!sceneHandle) return;
+    sceneHandle.setDeskLampAmbience(studio.deskLampAmbience);
   });
 
   $effect(() => {
@@ -132,117 +172,98 @@
     sceneHandle.setPlateMaterial(studio.plateMaterial);
   });
 
+  $effect(() => {
+    if (!sceneHandle) return;
+    sceneHandle.setCaseFinish(studio.caseFinish);
+  });
+
+  $effect(() => {
+    if (!sceneHandle) return;
+    sceneHandle.setKeycapAppearance(
+      studio.keycapTheme,
+      studio.legendStyle,
+      studio.customKeyAccents
+    );
+  });
+
   // Sync physical keyboard presses from studio.activeKeys -> 3D keycap travel
   let prevPressed = new Set<string>();
   $effect(() => {
     if (!sceneHandle) return;
     const current = new Set(Object.keys(studio.activeKeys));
     current.forEach((code) => {
-      if (!prevPressed.has(code)) {
-        sceneHandle?.pressKey(code);
-      }
+      if (!prevPressed.has(code)) sceneHandle?.pressKey(code);
     });
     prevPressed.forEach((code) => {
-      if (!current.has(code)) {
-        sceneHandle?.releaseKey(code);
-      }
+      if (!current.has(code)) sceneHandle?.releaseKey(code);
     });
     prevPressed = current;
   });
 
   onDestroy(() => {
+    sizeObserver?.disconnect();
     sceneHandle?.dispose();
     sceneHandle = null;
   });
 </script>
 
-<main class="stage-3d-root" aria-label="KEYCRAFT TYPE-65 3D Studio Stage">
+<main
+  class="stage-3d-root"
+  aria-label="KEYCRAFT TYPE-65 3D Studio Stage"
+  data-uiux-topic="topic-01 topic-05 topic-08 topic-10"
+>
   <div class="webgl-canvas-host" bind:this={stageContainer}></div>
 
-  <!-- 5-Layer Projected 3D Annotations (visible ONLY in Exploded Mode) -->
-  {#if studio.isExploded && layerPoints}
-    <div class="explode-annotations" aria-hidden="true">
-      {#each LAYER_ORDER as id (id)}
-        {@const pt = layerPoints[id]}
-        {@const info = layerLabels[id]}
-        {#if pt && pt.visible}
+  <!-- Subtle cinematic edge vignette locking focus onto the studio keyboard -->
+  <div class="studio-vignette" aria-hidden="true"></div>
+
+  <!-- Ordered Right-Column 5-Layer Annotations + SVG Elbow Leader Lines (Exploded Only) -->
+  {#if studio.isExploded && leaderItems.length > 0}
+    <div class="explode-overlay" aria-hidden="true">
+      <svg
+        class="leader-svg"
+        width={stageWidth}
+        height={stageHeight}
+        viewBox="0 0 {stageWidth} {stageHeight}"
+      >
+        {#each leaderItems as item (item.id)}
+          {#if item.visible}
+            <polyline
+              points={item.polylinePoints}
+              fill="none"
+              stroke="rgba(212, 155, 84, 0.6)"
+              stroke-width="1"
+            />
+            <circle cx={item.anchorX} cy={item.anchorY} r="2.6" fill="#D49B54" />
+          {/if}
+        {/each}
+      </svg>
+
+      {#each leaderItems as item (item.id)}
+        {#if item.visible}
           <div
-            class="layer-tag"
-            style="transform: translate3d({pt.x}px, {pt.y}px, 0);"
+            class="layer-box"
+            style="width: {LABEL_BOX_WIDTH}px; transform: translate3d({item.boxLeftX}px, {item.boxCenterY - 20}px, 0);"
           >
-            <span class="tag-dot"></span>
-            <span class="tag-line"></span>
-            <div class="tag-box">
-              <span class="tag-title mono">{info.title}</span>
-              <span class="tag-meta">{info.meta}</span>
-            </div>
+            <span class="tag-title mono">{item.info.title}</span>
+            <span class="tag-meta">{item.info.meta}</span>
           </div>
         {/if}
       {/each}
     </div>
   {/if}
-
-  <!-- Phase 2 Minimalist Bottom Control Dock -->
-  <div class="phase2-dock">
-    <!-- Curated 3-Angle Camera Switcher -->
-    <div class="dock-pill" role="radiogroup" aria-label="Sudut Kamera Studio">
-      {#each CAMERA_OPTIONS as opt (opt.id)}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={activePreset === opt.id}
-          class="dock-btn mono"
-          class:is-active={activePreset === opt.id}
-          onclick={() => selectCamera(opt.id)}
-        >
-          {opt.label}
-        </button>
-      {/each}
-    </div>
-
-    <!-- Explode Toggle [Alt+E] -->
-    <div class="dock-pill">
-      <button
-        type="button"
-        class="dock-btn mono explode-btn"
-        class:is-active={studio.isExploded}
-        aria-pressed={studio.isExploded}
-        onclick={() => (studio.isExploded = !studio.isExploded)}
-      >
-        <span>Explode</span>
-        <span class="kbd-mini">Alt+E</span>
-      </button>
-    </div>
-
-    <!-- Quick 4-Switch Audio & Stem Switcher -->
-    <div class="dock-pill" role="radiogroup" aria-label="Profil Switch">
-      {#each SWITCH_QUICK_OPTIONS as sw (sw.id)}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={studio.switchType === sw.id}
-          class="dock-btn mono"
-          class:is-active={studio.switchType === sw.id}
-          onclick={() => selectSwitchQuick(sw.id)}
-        >
-          {sw.label}
-        </button>
-      {/each}
-    </div>
-  </div>
-
-  <div class="phase-watermark mono" aria-hidden="true">
-    KEYCRAFT // TYPE-65 — PHASE 2 INTERACTION & EXPLODE
-  </div>
 </main>
 
 <style>
+  /* Full-bleed edge-to-edge 100vw x 100vh 3D studio viewport */
   .stage-3d-root {
-    position: relative;
+    position: fixed;
+    inset: 0;
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    background: #110e0c;
+    background: #0f0c0a;
+    z-index: var(--z-stage);
   }
 
   .webgl-canvas-host {
@@ -252,49 +273,47 @@
     height: 100%;
   }
 
-  /* 5-Layer Projected Annotations */
-  .explode-annotations {
-    position: fixed;
+  .studio-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    background: radial-gradient(
+      ellipse 86% 82% at 50% 48%,
+      transparent 66%,
+      rgba(8, 8, 9, 0.32) 100%
+    );
+  }
+
+  /* Ordered Right-Column Explode Annotations + SVG Leader Lines */
+  .explode-overlay {
+    position: absolute;
     inset: 0;
     pointer-events: none;
     z-index: 8;
   }
 
-  .layer-tag {
-    position: fixed;
+  .leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .layer-box {
+    position: absolute;
     top: 0;
     left: 0;
-    display: flex;
-    align-items: center;
-    gap: 0;
-    margin-top: -16px;
-    will-change: transform;
-  }
-
-  .tag-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--accent-brass);
-    flex-shrink: 0;
-  }
-
-  .tag-line {
-    width: 28px;
-    height: 1px;
-    background: rgba(212, 155, 84, 0.55);
-    flex-shrink: 0;
-  }
-
-  .tag-box {
+    height: 40px;
+    padding: 5px 10px;
+    border-radius: var(--radius-xs);
+    background: rgba(20, 19, 18, 0.92);
+    border: 1px solid var(--border-accent);
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 1px;
-    padding: 4px 9px;
-    border-radius: var(--radius-xs);
-    background: rgba(18, 17, 16, 0.88);
-    border: 1px solid var(--border-accent);
-    white-space: nowrap;
+    will-change: transform;
   }
 
   .tag-title {
@@ -302,91 +321,14 @@
     font-weight: 600;
     letter-spacing: 0.1em;
     color: var(--accent-brass);
+    line-height: 1.1;
   }
 
   .tag-meta {
     font-size: 10.5px;
     color: var(--text-primary);
-  }
-
-  /* Phase 2 Minimalist Dock */
-  .phase2-dock {
-    position: fixed;
-    left: 50%;
-    bottom: 22px;
-    transform: translateX(-50%);
-    z-index: 12;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    max-width: calc(100vw - 32px);
-  }
-
-  .dock-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 3px;
-    border-radius: var(--radius-pill);
-    background: rgba(20, 19, 18, 0.9);
-    border: 1px solid var(--border-subtle);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
-  }
-
-  .dock-btn {
-    padding: 5px 12px;
-    border-radius: var(--radius-pill);
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    color: var(--text-secondary);
-    border: 1px solid transparent;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    transition:
-      background 160ms var(--ease-studio),
-      color 160ms var(--ease-studio),
-      border-color 160ms var(--ease-studio);
-  }
-
-  .dock-btn:hover {
-    color: var(--text-primary);
-  }
-
-  .dock-btn.is-active {
-    background: var(--accent-brass-soft);
-    border-color: var(--border-accent);
-    color: var(--accent-brass);
-  }
-
-  .explode-btn {
-    text-transform: uppercase;
-  }
-
-  .kbd-mini {
-    padding: 1px 4px;
-    border-radius: 3px;
-    border: 1px solid var(--border-subtle);
-    background: rgba(255, 255, 255, 0.05);
-    font-size: 9px;
-    letter-spacing: 0.02em;
-    color: var(--text-muted);
-  }
-
-  .dock-btn.is-active .kbd-mini {
-    border-color: var(--border-accent);
-    color: var(--accent-brass);
-  }
-
-  .phase-watermark {
-    position: fixed;
-    left: 20px;
-    bottom: 16px;
-    font-size: 10px;
-    letter-spacing: 0.13em;
-    color: rgba(242, 239, 233, 0.36);
-    pointer-events: none;
-    z-index: 10;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>

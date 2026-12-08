@@ -1,3 +1,4 @@
+import { soundEngine } from '../audio/soundEngine';
 import {
   BASE_KIT_PRICE,
   CASE_FINISHES,
@@ -11,10 +12,12 @@ import {
   type PlateId,
   type SwitchId
 } from '../data/catalog';
+import { KEY_BY_CODE } from '../data/layout65';
 import { TRANSLATIONS, type Lang, type TranslationSchema } from '../i18n/translations';
 
 export type WorkbenchTab = 'switches' | 'keycaps' | 'plate-case' | 'sound-lab';
 export type SpecMode = 'closed' | 'modal' | 'spotlight';
+export type CameraPreset = 'studio' | 'typing' | 'detail';
 
 export interface SavedPreset {
   id: string;
@@ -59,6 +62,12 @@ function loadSavedLang(): Lang {
   }
 }
 
+function loadInitialCameraPreset(): CameraPreset {
+  if (typeof window === 'undefined') return 'studio';
+  const param = new URLSearchParams(window.location.search).get('cam');
+  return param === 'typing' || param === 'detail' || param === 'studio' ? param : 'studio';
+}
+
 class StudioStore {
   lang = $state<Lang>(loadSavedLang());
   switchType = $state<SwitchId>('creamy-linear');
@@ -70,6 +79,7 @@ class StudioStore {
 
   // Live Hardware & Camera State
   activeKeys = $state<Record<string, boolean>>({});
+  cameraPreset = $state<CameraPreset>(loadInitialCameraPreset());
   isExploded = $state(false);
   stageTilt = $state(22);
   deskLampAmbience = $state(true);
@@ -78,7 +88,9 @@ class StudioStore {
   volume = $state(0.78);
   isMuted = $state(false);
   stabilizerBoost = $state(true);
+  isPlayingDemo = $state(false);
   lastKeystroke = $state<{ code: string; label: string; timestamp: number } | null>(null);
+  private demoTimers: number[] = [];
 
   // Window & Overlay Visibility
   activeTab = $state<WorkbenchTab>('switches');
@@ -355,6 +367,79 @@ class StudioStore {
     this.typingInput = '';
     this.typingStartTime = null;
     this.typingWpm = 0;
+  }
+
+  stopSoundDemo(): void {
+    this.demoTimers.forEach((t) => window.clearTimeout(t));
+    this.demoTimers = [];
+    this.isPlayingDemo = false;
+    this.releaseAllKeys();
+  }
+
+  playTypingDemo(): void {
+    if (typeof window === 'undefined') return;
+    if (this.isPlayingDemo) {
+      this.stopSoundDemo();
+      return;
+    }
+
+    const sequence = [
+      'KeyK',
+      'KeyE',
+      'KeyY',
+      'KeyC',
+      'KeyR',
+      'KeyA',
+      'KeyF',
+      'KeyT',
+      'Space',
+      'Digit6',
+      'Digit5',
+      'Enter'
+    ];
+    this.isPlayingDemo = true;
+    let offsetMs = 0;
+
+    sequence.forEach((code, idx) => {
+      const def = KEY_BY_CODE[code];
+      const holdMs = code === 'Space' || code === 'Enter' ? 95 : 70;
+      const gapMs = code === 'Space' ? 165 : 105 + (idx % 3) * 18;
+
+      const downTimer = window.setTimeout(() => {
+        this.pressKey(code, def?.label || code);
+        soundEngine.playKeystroke({
+          switchType: this.switchType,
+          plateMaterial: this.plateMaterial,
+          stabilized: def?.stabilized,
+          stabilizerBoost: this.stabilizerBoost,
+          volume: this.volume,
+          isMuted: this.isMuted,
+          phase: 'down'
+        });
+      }, offsetMs);
+
+      const upTimer = window.setTimeout(() => {
+        this.releaseKey(code);
+        soundEngine.playKeystroke({
+          switchType: this.switchType,
+          plateMaterial: this.plateMaterial,
+          stabilized: def?.stabilized,
+          stabilizerBoost: this.stabilizerBoost,
+          volume: this.volume,
+          isMuted: this.isMuted,
+          phase: 'up'
+        });
+      }, offsetMs + holdMs);
+
+      this.demoTimers.push(downTimer, upTimer);
+      offsetMs += gapMs;
+    });
+
+    const endTimer = window.setTimeout(() => {
+      this.demoTimers = [];
+      this.isPlayingDemo = false;
+    }, offsetMs + 140);
+    this.demoTimers.push(endTimer);
   }
 }
 

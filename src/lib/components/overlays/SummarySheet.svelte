@@ -8,7 +8,7 @@
 
   function buildSpecText(): string {
     const lines = [
-      `KEYCRAFT // Studio — TYPE-65 Build Specification`,
+      `KEYCRAFT // Studio : TYPE-65 Build Specification`,
       `------------------------------------------------`,
       ...studio.bomBreakdown.map((item) => `- ${item.label}: ${item.detail} ($${item.price})`),
       `------------------------------------------------`,
@@ -152,7 +152,7 @@
     right: 0;
     bottom: 0;
     width: min(390px, 100vw);
-    background: var(--surface-panel);
+    background: var(--surface-panel-solid);
     border-left: 1px solid var(--border-strong);
     box-shadow: -20px 0 60px rgba(0, 0, 0, 0.65);
     z-index: var(--z-sheet);

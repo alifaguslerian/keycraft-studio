@@ -18,7 +18,8 @@
     | 'arrow-left'
     | 'arrow-right'
     | 'grid'
-    | 'crosshair';
+    | 'crosshair'
+    | 'panel-right';
 
   interface Props {
     name: IconName;
@@ -94,5 +95,8 @@
   {:else if name === 'crosshair'}
     <circle cx="8" cy="8" r="4.5" />
     <path d="M8 1.5v2.2M8 12.3v2.2M1.5 8h2.2M12.3 8h2.2" />
+  {:else if name === 'panel-right'}
+    <rect x="2" y="2.8" width="12" height="10.4" rx="1.6" />
+    <path d="M10 2.8v10.4" />
   {/if}
 </svg>

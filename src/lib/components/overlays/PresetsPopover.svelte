@@ -97,14 +97,14 @@
 
   .presets-popover {
     position: fixed;
-    top: 56px;
-    right: 146px;
+    top: 62px;
+    right: 20px;
     width: 312px;
     max-height: 380px;
     display: flex;
     flex-direction: column;
     border-radius: var(--radius-md);
-    background: var(--surface-panel);
+    background: var(--surface-panel-solid);
     border: 1px solid var(--border-strong);
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
     z-index: var(--z-popover);

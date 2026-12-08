@@ -1,59 +1,59 @@
 :root {
   /* Studio Environment */
-  --bg-desk-base: #121110;
-  --bg-desk-glow: radial-gradient(ellipse 75% 60% at 50% 38%, #26211c 0%, #171513 55%, #0f0e0d 100%);
-  --bg-desk-flat: radial-gradient(ellipse 80% 70% at 50% 45%, #191716 0%, #131211 65%, #0e0d0c 100%);
-  --bg-deskmat: #1a1817;
-  --bg-deskmat-edge: rgba(255, 255, 255, 0.055);
+  --bg-desk-base: #151413;
 
-  /* Chrome & Workbench Surfaces */
-  --surface-bar: rgba(20, 19, 18, 0.94);
-  --surface-panel: #191716;
-  --surface-card: #211f1d;
-  --surface-card-hover: #292623;
-  --surface-elevated: #262320;
-  --surface-input: #141211;
+  /* Industrial Smoked-Obsidian Hardware Surfaces (zero compositor blur stall over WebGL!) */
+  --surface-bar: linear-gradient(180deg, rgba(28, 26, 24, 0.94) 0%, rgba(18, 17, 16, 0.96) 100%);
+  --surface-panel: linear-gradient(180deg, rgba(27, 25, 23, 0.93) 0%, rgba(18, 17, 16, 0.95) 100%);
+  --surface-panel-solid: #171615;
+  --surface-card: rgba(33, 31, 29, 0.85);
+  --surface-card-hover: rgba(44, 41, 38, 0.92);
+  --surface-elevated: #252321;
+  --surface-input: rgba(14, 13, 12, 0.9);
 
-  /* Borders (Hairline Industrial Precision) */
-  --border-subtle: rgba(255, 255, 255, 0.075);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-accent: rgba(212, 155, 84, 0.55);
+  /* Hairline Industrial Precision Borders */
+  --border-subtle: rgba(246, 236, 218, 0.09);
+  --border-strong: rgba(246, 236, 218, 0.16);
+  --border-accent: rgba(214, 159, 86, 0.54);
 
   /* Typography */
-  --font-sans: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
 
   --text-primary: #f2efe9;
-  --text-secondary: #a69f95;
-  --text-muted: #6e6860;
+  --text-secondary: #b4aca1;
+  --text-muted: #7c756c;
   --text-inverse: #141210;
 
-  /* Accents & Semantic Status */
-  --accent-brass: #d49b54;
-  --accent-brass-hover: #e0ab66;
-  --accent-brass-soft: rgba(212, 155, 84, 0.16);
-  --accent-amber-glow: rgba(212, 155, 84, 0.35);
+  /* Single Deliberate Focus Accent: Brushed Brass */
+  --accent-brass: #d69f56;
+  --accent-brass-hover: #e3af69;
+  --accent-brass-soft: rgba(214, 159, 86, 0.15);
+  --accent-amber-glow: rgba(214, 159, 86, 0.34);
   --status-active: #7fb086;
-  --status-alert: #c96a5b;
+  --status-alert: #cf6e5e;
 
-  /* Radii & Spacing */
+  /* Double-Bezel Smoked Obsidian Satin Chrome */
+  --glass-bg: linear-gradient(180deg, rgba(28, 26, 24, 0.93) 0%, rgba(18, 17, 16, 0.95) 100%);
+  --glass-border: rgba(248, 238, 220, 0.12);
+  --glass-highlight: inset 0 1px 0 rgba(255, 248, 236, 0.1);
+  --glass-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+
+  /* Deliberate Architectural Radius Hierarchy (No uniform pill-on-everything!) */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
 
-  --topbar-height: 48px;
-  --tray-height: 180px;
-  --tray-collapsed-height: 36px;
-
-  /* Motion */
+  /* Motion Curves */
   --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-press: cubic-bezier(0.2, 0, 0, 1);
 
   /* Systemic Z-Layers */
   --z-stage: 1;
-  --z-topbar: 20;
+  --z-halo: 14;
+  --z-topbar: 22;
   --z-tray: 25;
   --z-hud: 40;
   --z-popover: 50;

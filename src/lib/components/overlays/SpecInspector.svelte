@@ -341,7 +341,7 @@
     display: flex;
     flex-direction: column;
     border-radius: var(--radius-md);
-    background: var(--surface-panel);
+    background: var(--surface-panel-solid);
     border: 1px solid var(--border-strong);
     box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
     z-index: var(--z-modal);
