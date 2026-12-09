@@ -11,8 +11,8 @@
   } from '../three/scene';
 
   const LAYER_ORDER: LayerId[] = ['keycaps', 'switches', 'plate', 'pcb', 'case'];
-  const LABEL_BOX_WIDTH = 176;
-  const LABEL_RIGHT_MARGIN = 22;
+  const LABEL_BOX_WIDTH = 256;
+  const LABEL_RIGHT_MARGIN = 24;
 
   let stageContainer = $state<HTMLDivElement | null>(null);
   let stageWidth = $state(1366);
@@ -20,44 +20,68 @@
   let sceneHandle = $state<StudioSceneHandle | null>(null);
   let layerPoints = $state<Record<LayerId, ProjectedLayerPoint> | null>(null);
 
-  const layerLabels = $derived<Record<LayerId, { title: string; meta: string }>>({
+  const legendStyleLabel = $derived(
+    studio.legendStyle === 'classic'
+      ? studio.t.workbench.legendClassic
+      : studio.legendStyle === 'minimal'
+        ? studio.t.workbench.legendMinimal
+        : studio.t.workbench.legendBlank
+  );
+
+  const layerLabels = $derived<
+    Record<LayerId, { title: string; badge: string; primary: string; detail: string; swatch: string }>
+  >({
     keycaps: {
       title: studio.t.stage.layerKeycaps,
-      meta: studio.activeThemeMeta.name[studio.lang]
+      badge: studio.t.stage.layerBadgeKeycaps,
+      primary: `${studio.activeThemeMeta.name[studio.lang]} · ${legendStyleLabel}`,
+      detail: studio.t.stage.layerKeycapsDetail,
+      swatch: studio.activeThemeMeta.accentBg
     },
     switches: {
       title: studio.t.stage.layerSwitches,
-      meta: `${studio.activeSwitchMeta.name[studio.lang]} · ${studio.activeSwitchMeta.actuationForce}g`
+      badge: studio.t.stage.layerBadgeSwitches,
+      primary: `${studio.activeSwitchMeta.name[studio.lang]} · ${studio.activeSwitchMeta.actuationForce}g`,
+      detail: `${studio.activeSwitchMeta.typeTag[studio.lang]} · ${studio.activeSwitchMeta.travelMm} · ${studio.activeSwitchMeta.soundTag[studio.lang]}`,
+      swatch: studio.activeSwitchMeta.stemColor
     },
     plate: {
       title: studio.t.stage.layerPlate,
-      meta: studio.activePlateMeta.name[studio.lang]
+      badge: studio.t.stage.layerBadgePlate,
+      primary: `${studio.activePlateMeta.name[studio.lang]}`,
+      detail: `${studio.activePlateMeta.acousticTag[studio.lang]} · ${studio.t.stage.layerPlateDetail}`,
+      swatch: studio.activePlateMeta.swatchColor
     },
     pcb: {
       title: studio.t.stage.layerPcb,
-      meta: studio.t.stage.pcbSubtitle
+      badge: studio.t.stage.layerBadgePcb,
+      primary: studio.t.stage.pcbSubtitle,
+      detail: studio.t.stage.layerPcbDetail,
+      swatch: '#D49B54'
     },
     case: {
       title: studio.t.stage.layerCase,
-      meta: studio.activeCaseMeta.name[studio.lang]
+      badge: studio.t.stage.layerBadgeCase,
+      primary: `${studio.activeCaseMeta.name[studio.lang]} · ${studio.activeCaseMeta.finishTag[studio.lang]}`,
+      detail: studio.t.stage.layerCaseDetail,
+      swatch: studio.activeCaseMeta.swatchColor
     }
   });
 
-  // Orderly right-column 5-layer annotations + SVG elbow leader lines
-  // Respects Floating Top Pill (top: 76px) and Slim Control Strip (bottom: 126px or 64px)
+  // Orderly right-column 5-layer engineering spec cards + crisp SVG elbow leader lines
   const leaderItems = $derived.by(() => {
     if (!studio.isExploded || !layerPoints) return [];
-    const usableTop = 76;
-    const bottomClearance = studio.isTrayCollapsed ? 68 : 128;
-    const usableBottom = Math.max(usableTop + 215, stageHeight - bottomClearance);
+    const usableTop = 74;
+    const bottomClearance = 84;
+    const usableBottom = Math.max(usableTop + 360, stageHeight - bottomClearance);
     const bandH = usableBottom - usableTop;
     const step = bandH / LAYER_ORDER.length;
-    const boxLeftX = Math.max(240, stageWidth - LABEL_RIGHT_MARGIN - LABEL_BOX_WIDTH);
+    const boxLeftX = Math.max(280, stageWidth - LABEL_RIGHT_MARGIN - LABEL_BOX_WIDTH);
 
     return LAYER_ORDER.map((id, idx) => {
       const pt = layerPoints![id];
       const boxCenterY = Math.round(usableTop + step * (idx + 0.5));
-      const anchorX = pt ? Math.min(pt.x, boxLeftX - 36) : boxLeftX - 48;
+      const anchorX = pt ? Math.min(pt.x, boxLeftX - 32) : boxLeftX - 48;
       const anchorY = pt ? Math.min(Math.max(64, pt.y), stageHeight - 64) : boxCenterY;
       const kneeX = Math.round(boxLeftX - 24);
 
@@ -98,7 +122,8 @@
         legendStyle: studio.legendStyle,
         plateMaterial: studio.plateMaterial,
         caseFinish: studio.caseFinish,
-        customKeyAccents: studio.customKeyAccents
+        customKeyAccents: studio.customKeyAccents,
+        initialExploded: studio.isExploded
       },
       studio.isTrayCollapsed,
       studio.deskLampAmbience,
@@ -231,10 +256,18 @@
             <polyline
               points={item.polylinePoints}
               fill="none"
-              stroke="rgba(212, 155, 84, 0.6)"
+              stroke="rgba(216, 162, 92, 0.72)"
+              stroke-width="1.25"
+            />
+            <circle cx={item.anchorX} cy={item.anchorY} r="3.4" fill="#E0A556" />
+            <circle
+              cx={item.anchorX}
+              cy={item.anchorY}
+              r="6.2"
+              fill="none"
+              stroke="rgba(224, 165, 86, 0.36)"
               stroke-width="1"
             />
-            <circle cx={item.anchorX} cy={item.anchorY} r="2.6" fill="#D49B54" />
           {/if}
         {/each}
       </svg>
@@ -243,10 +276,17 @@
         {#if item.visible}
           <div
             class="layer-box"
-            style="width: {LABEL_BOX_WIDTH}px; transform: translate3d({item.boxLeftX}px, {item.boxCenterY - 20}px, 0);"
+            style="width: {LABEL_BOX_WIDTH}px; transform: translate3d({item.boxLeftX}px, {item.boxCenterY - 40}px, 0);"
           >
-            <span class="tag-title mono">{item.info.title}</span>
-            <span class="tag-meta">{item.info.meta}</span>
+            <div class="tag-head">
+              <span class="tag-title mono">
+                <span class="tag-dot" style="background: {item.info.swatch};"></span>
+                {item.info.title}
+              </span>
+              <span class="tag-badge mono">{item.info.badge}</span>
+            </div>
+            <span class="tag-primary">{item.info.primary}</span>
+            <span class="tag-detail">{item.info.detail}</span>
           </div>
         {/if}
       {/each}
@@ -304,31 +344,74 @@
     position: absolute;
     top: 0;
     left: 0;
-    height: 40px;
-    padding: 5px 10px;
-    border-radius: var(--radius-xs);
-    background: rgba(20, 19, 18, 0.92);
-    border: 1px solid var(--border-accent);
+    min-height: 80px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, rgba(24, 22, 20, 0.94) 0%, rgba(16, 15, 14, 0.96) 100%);
+    border: 1px solid rgba(218, 166, 98, 0.34);
+    border-left: 2.5px solid #d49b54;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 245, 230, 0.06),
+      0 10px 26px rgba(0, 0, 0, 0.45);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 1px;
+    gap: 3px;
     will-change: transform;
   }
 
+  .tag-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
   .tag-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-size: 9.5px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: var(--accent-brass);
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    color: #dfa356;
     line-height: 1.1;
   }
 
-  .tag-meta {
-    font-size: 10.5px;
+  .tag-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    flex-shrink: 0;
+  }
+
+  .tag-badge {
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(240, 232, 220, 0.78);
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(212, 155, 84, 0.14);
+    border: 1px solid rgba(212, 155, 84, 0.28);
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .tag-primary {
+    font-size: 12px;
+    font-weight: 600;
     color: var(--text-primary);
+    line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .tag-detail {
+    font-size: 10px;
+    color: rgba(226, 218, 206, 0.7);
+    line-height: 1.32;
   }
 </style>

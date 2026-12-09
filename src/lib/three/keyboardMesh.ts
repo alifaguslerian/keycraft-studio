@@ -43,7 +43,11 @@ interface KeyRigEntry {
   fgHex: string;
   legendStyle: LegendStyle;
   signature: string;
+  baseX: number;
   baseY: number;
+  baseZ: number;
+  spreadX: number;
+  spreadZ: number;
   currentDrop: number;
   targetDrop: number;
 }
@@ -55,6 +59,7 @@ export interface InitialKeyboardConfig {
   plateMaterial: PlateId;
   caseFinish: CaseFinishId;
   customKeyAccents: Record<string, string>;
+  initialExploded?: boolean;
 }
 
 export interface KeyboardRigResult {
@@ -88,13 +93,31 @@ const ASSEMBLED_Y: Record<LayerId, number> = {
   keycaps: 0.66
 };
 
-const EXPLODED_Y: Record<LayerId, number> = {
-  case: -1.5,
-  pcb: 1.0,
-  plate: 3.4,
-  switches: 5.6,
-  keycaps: 7.9
+// Strict physical assembly order (05 Case -> 04 PCB -> 03 Plate -> 02 Switches -> 01 Keycaps)
+// Bold, zero-overlap world-space diagonal cascade (+5.4 right, +4.2 up, -3.4 back per layer)
+export const EXPLODED_WORLD_OFFSETS: Record<LayerId, [number, number, number]> = {
+  case: [-5.2, 0.0, 4.4],
+  pcb: [0.2, 4.2, 1.0],
+  plate: [5.6, 8.4, -2.4],
+  switches: [11.0, 12.6, -5.8],
+  keycaps: [16.4, 16.8, -9.2]
 };
+
+const COS_TILT = Math.cos(TYPING_TILT_RAD);
+const SIN_TILT = Math.sin(TYPING_TILT_RAD);
+
+/**
+ * Converts a true world-space offset (wx, wy, wz) into kbBody's 8.8°-tilted local frame
+ * so a world-horizontal move (wy = 0) NEVER sinks into or floats above the deskmat!
+ */
+function worldOffsetToKbLocal(wx: number, wy: number, wz: number): [number, number, number] {
+  return [wx, wy * COS_TILT + wz * SIN_TILT, -wy * SIN_TILT + wz * COS_TILT];
+}
+
+function easeInOutCubic(t: number): number {
+  const c = Math.min(1, Math.max(0, t));
+  return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+}
 
 export function createRoundedRectShape(width: number, height: number, radius: number): THREE.Shape {
   const s = new THREE.Shape();
@@ -152,11 +175,11 @@ function sampleRoundedPerimeterCCWFromTop(
   halfD: number,
   radius: number,
   segsPerCorner: number
-): [number, number][] {
-  const r = Math.min(radius, halfW * 0.82, halfD * 0.82);
+): [number, number, number, number][] {
+  const r = Math.min(radius, halfW * 0.8, halfD * 0.8);
   const cx = halfW - r;
   const cz = halfD - r;
-  const pts: [number, number][] = [];
+  const pts: [number, number, number, number][] = [];
 
   const corners: { ox: number; oz: number; startAngle: number }[] = [
     { ox: cx, oz: cz, startAngle: Math.PI * 0.5 },
@@ -167,43 +190,49 @@ function sampleRoundedPerimeterCCWFromTop(
 
   for (let c = 0; c < 4; c++) {
     const { ox, oz, startAngle } = corners[c];
-    for (let s = 0; s < segsPerCorner; s++) {
+    for (let s = 0; s <= segsPerCorner; s++) {
       const theta = startAngle - (s / segsPerCorner) * (Math.PI * 0.5);
-      pts.push([ox + Math.cos(theta) * r, oz + Math.sin(theta) * r]);
+      const nx = Math.cos(theta);
+      const nz = Math.sin(theta);
+      pts.push([ox + nx * r, oz + nz * r, nx, nz]);
     }
   }
   return pts;
 }
 
 /**
- * Outward-Wound Crisp Planar-Faceted Cherry-Profile 3D Keycap Geometry:
- * - Tight corner radii + double-ring crease isolation at the shoulder bevel so all 4 trapezoidal
- *   side skirts preserve crisp planar normals (eliminating pillowy/Roblox normal-averaging blur!)
- * - Authentic row-sculpted cylindrical concave finger scoop (convex on spacebar).
+ * Outward-Wound Authentic Sculpted Cherry-Profile Frustum 3D Keycap Geometry:
+ * - Tight base seam (~0.42mm) so adjacent bases nearly kiss with zero hollow trenches
+ * - Bold asymmetric trapezoidal taper narrowing cleanly upward (wide angled front skirt,
+ *   distinct sloped side walls & crisp diagonal corner ridges, NOT a flat vertical box)
+ * - Uniform normal-inset rounded top shoulder bevel + sculpted cylindrical concave dish
+ *   (convex on spacebar) and authentic Cherry R1-R4 row staircase sculpting.
  */
 export function createSculptedKeycapGeometry(
   widthU: number,
   row: number,
   isSpacebar: boolean
 ): THREE.BufferGeometry {
-  const gap = 0.135; // crisp 1.35mm dark inter-key shadow valley
+  // Tight base separation so keys sit densely edge-to-edge at the bottom seam
+  const gap = 0.042;
   const bottomW = widthU * UNIT - gap;
   const bottomD = UNIT - gap;
 
-  const topW = bottomW - 0.44;
-  const topD = bottomD - 0.46;
+  // Authentic sculpted Cherry frustum taper: wide base narrowing boldly upward to a compact sculpted top dish
+  const topW = bottomW - 0.43;
+  const topD = bottomD - 0.48;
 
-  const rowHeights = [1.16, 1.0, 0.92, 0.96, 1.03];
-  const h = rowHeights[row] ?? 0.96;
-  const rowSlopeZ = [0.16, 0.065, 0.0, -0.055, -0.035][row] ?? 0;
-  const topZShift = -0.055;
+  const rowHeights = [1.28, 1.12, 1.04, 1.08, 1.16];
+  const h = rowHeights[row] ?? 1.08;
+  const rowSlopeZ = [0.16, 0.075, 0.01, -0.055, -0.035][row] ?? 0;
+  const topZShift = -0.1;
 
-  const filletR = 0.048;
-  const dishDrop = isSpacebar ? -0.085 : 0.072;
+  const filletR = 0.072;
+  const dishDrop = isSpacebar ? -0.1 : 0.105;
 
   const segsPerCorner = 4;
-  const basePerim = sampleRoundedPerimeterCCWFromTop(bottomW / 2, bottomD / 2, 0.095, segsPerCorner);
-  const topOuterPerim = sampleRoundedPerimeterCCWFromTop(topW / 2, topD / 2, 0.075, segsPerCorner);
+  const basePerim = sampleRoundedPerimeterCCWFromTop(bottomW / 2, bottomD / 2, 0.082, segsPerCorner);
+  const topOuterPerim = sampleRoundedPerimeterCCWFromTop(topW / 2, topD / 2, 0.132, segsPerCorner);
   const ringVertCount = basePerim.length;
 
   interface RingSpec {
@@ -214,16 +243,18 @@ export function createSculptedKeycapGeometry(
     uvRingT: number;
   }
 
-  // Lean 8-ring geometry preserving crisp double-ring Cherry shoulder facets (38% fewer triangles!)
+  // 9-ring sculpted Cherry geometry: crisp base AO seam -> clean planar angled frustum walls
+  // -> smooth rounded shoulder catchlight -> sculpted concave cylindrical dish
   const ringSpecs: RingSpec[] = [
-    { fromTop: false, tWall: 0.0, filletAngle: 0, dishScale: 1, uvRingT: 0.02 },
-    { fromTop: false, tWall: 0.94, filletAngle: 0, dishScale: 1, uvRingT: 0.85 },
-    { fromTop: false, tWall: 0.995, filletAngle: 0, dishScale: 1, uvRingT: 0.91 },
-    { fromTop: true, tWall: 1.0, filletAngle: Math.PI * 0.48, dishScale: 1, uvRingT: 0.96 },
-    { fromTop: true, tWall: 1.0, filletAngle: Math.PI * 0.94, dishScale: 1, uvRingT: 0.995 },
-    { fromTop: true, tWall: 1.0, filletAngle: Math.PI, dishScale: 0.95, uvRingT: 1.0 },
+    { fromTop: false, tWall: 0.0, filletAngle: 0, dishScale: 1, uvRingT: 0.0 },
+    { fromTop: false, tWall: 0.16, filletAngle: 0, dishScale: 1, uvRingT: 0.28 },
+    { fromTop: false, tWall: 0.92, filletAngle: 0, dishScale: 1, uvRingT: 0.86 },
+    { fromTop: false, tWall: 0.99, filletAngle: 0, dishScale: 1, uvRingT: 0.92 },
+    { fromTop: true, tWall: 1.0, filletAngle: Math.PI * 0.48, dishScale: 1, uvRingT: 0.965 },
+    { fromTop: true, tWall: 1.0, filletAngle: Math.PI * 0.94, dishScale: 1, uvRingT: 0.996 },
+    { fromTop: true, tWall: 1.0, filletAngle: Math.PI, dishScale: 0.94, uvRingT: 1.0 },
     { fromTop: true, tWall: 1.0, filletAngle: Math.PI, dishScale: 0.56, uvRingT: 1.0 },
-    { fromTop: true, tWall: 1.0, filletAngle: Math.PI, dishScale: 0.25, uvRingT: 1.0 }
+    { fromTop: true, tWall: 1.0, filletAngle: Math.PI, dishScale: 0.24, uvRingT: 1.0 }
   ];
 
   const positions: number[] = [];
@@ -238,15 +269,20 @@ export function createSculptedKeycapGeometry(
     const nz = Math.max(-1.2, Math.min(1.2, zRelTop / (topD * 0.5)));
     const slopeY = -nz * rowSlopeZ * 0.55;
     let scoopY = 0;
-    if (inDish) {
-      if (isSpacebar) {
-        scoopY = -dishDrop * (1 - nz * nz * 0.85);
-      } else {
-        const nx = Math.max(-1, Math.min(1, x / halfTopInnerW));
-        const dishFactor = (1 - nx * nx * 0.92) * (1 - nz * nz * 0.42);
-        scoopY = -dishDrop * Math.max(0, dishFactor) * (1 - Math.pow(dishScale, 3.4) * 0.14);
-      }
+
+    if (isSpacebar) {
+      // Smooth convex thumb arch running continuously across the shoulder and top crown
+      const arch = Math.max(0, 1 - nz * nz * 0.88);
+      scoopY = -dishDrop * arch * (inDish ? 1.0 : 0.72);
+    } else {
+      // True Cherry cylindrical saddle scoop: dips gently right across the front/rear shoulder rim too!
+      const nx = Math.max(-1, Math.min(1, x / (topW * 0.5)));
+      const cylProfile = Math.max(0, 1 - nx * nx * 0.94);
+      const zEnvelope = Math.max(0.28, 1 - Math.max(0, -nz) * 0.52 - Math.max(0, nz) * 0.16);
+      const rimFactor = inDish ? 1 - Math.pow(dishScale, 3.2) * 0.14 : 0.58;
+      scoopY = -dishDrop * cylProfile * zEnvelope * rimFactor;
     }
+
     return h + slopeY + scoopY;
   };
 
@@ -258,7 +294,7 @@ export function createSculptedKeycapGeometry(
 
     for (let i = 0; i < ringVertCount; i++) {
       const [bx, bz] = basePerim[i];
-      const [tx0, tz0] = topOuterPerim[i];
+      const [tx0, tz0, outNx, outNz] = topOuterPerim[i];
       const tx = tx0;
       const tz = tz0 + topZShift;
 
@@ -276,18 +312,16 @@ export function createSculptedKeycapGeometry(
         const insetFrac = (1 - Math.cos(ang)) * filletR;
         const lift = Math.sin(ang) * filletR;
 
-        const len = Math.hypot(tx0, tz0) || 1;
-        const ix = tx0 - (tx0 / len) * insetFrac;
-        const iz = tz0 - (tz0 / len) * insetFrac;
+        const ix = tx0 - outNx * insetFrac;
+        const iz = tz0 - outNz * insetFrac;
 
         x = ix;
         z = iz + topZShift;
         const baseShoulderY = evalHeightAndDish(ix, iz, 1, false) - filletR;
         y = baseShoulderY + lift;
       } else {
-        const len = Math.hypot(tx0, tz0) || 1;
-        const rimX = tx0 - (tx0 / len) * filletR;
-        const rimZ = tz0 - (tz0 / len) * filletR;
+        const rimX = tx0 - outNx * filletR;
+        const rimZ = tz0 - outNz * filletR;
 
         const ix = rimX * spec.dishScale;
         const iz = rimZ * spec.dishScale;
@@ -467,7 +501,7 @@ export function buildKeyboard3D(
 
   // Slim CNC top frame with crisp flat 45-degree chamfer (bevelSegments: 1 -> sharp CNC metal highlight!)
   const outerShape = createRoundedRectShape(CASE_OUTER_W, CASE_OUTER_D, 0.46);
-  const wellHole = createRoundedRectShape(KB_INNER_W + 0.24, KB_INNER_D + 0.24, 0.14);
+  const wellHole = createRoundedRectShape(KB_INNER_W + 0.14, KB_INNER_D + 0.14, 0.12);
   outerShape.holes.push(wellHole);
 
   const topFrameGeom = new THREE.ExtrudeGeometry(outerShape, {
@@ -482,8 +516,9 @@ export function buildKeyboard3D(
   applyTriplanarUVs(topFrameGeom, 7.5);
   disposables.push(topFrameGeom);
 
+  // Single Solid Unibody CNC Top Frame (stays permanently unified with lower CNC wedge — ZERO duplicate split case!)
   const topFrameMesh = new THREE.Mesh(topFrameGeom, caseMat);
-  topFrameMesh.position.y = 0.94; // Top chamfer rim at y = 1.04; keycap tops rise proudly to 1.58..1.82!
+  topFrameMesh.position.y = 0.94; // Top chamfer rim at y = 1.04; keycap tops rise proudly above!
   topFrameMesh.castShadow = true;
   topFrameMesh.receiveShadow = true;
   caseGroup.add(topFrameMesh);
@@ -545,8 +580,8 @@ export function buildKeyboard3D(
   caseGroup.add(frontFootL, frontFootR);
 
   // Pitch-dark recessed inner gasket gap framing the 68-key array (signature ref-moodboard.jpg detail!)
-  const cavityLinerShape = createRoundedRectShape(KB_INNER_W + 0.28, KB_INNER_D + 0.28, 0.15);
-  const cavityInnerHole = createRoundedRectShape(KB_INNER_W - 0.02, KB_INNER_D - 0.02, 0.08);
+  const cavityLinerShape = createRoundedRectShape(KB_INNER_W + 0.18, KB_INNER_D + 0.18, 0.13);
+  const cavityInnerHole = createRoundedRectShape(KB_INNER_W - 0.02, KB_INNER_D - 0.02, 0.07);
   cavityLinerShape.holes.push(cavityInnerHole);
   const cavityLinerGeom = new THREE.ExtrudeGeometry(cavityLinerShape, {
     depth: 0.84,
@@ -563,18 +598,72 @@ export function buildKeyboard3D(
   cavityLiner.position.y = 0.92;
   caseGroup.add(cavityLiner);
 
-  // Poron acoustic foam pad inside CNC case cavity
-  const foamGeom = new THREE.BoxGeometry(KB_INNER_W - 0.12, 0.1, KB_INNER_D - 0.12);
+  // Poron acoustic foam pad + 6 machined brass gasket standoffs inside the unified CNC case cavity
+  const foamGeom = new THREE.BoxGeometry(KB_INNER_W - 0.14, 0.06, KB_INNER_D - 0.14);
   const foamMat = new THREE.MeshStandardMaterial({
     map: foamTex,
-    roughness: 0.96,
-    metalness: 0.0
+    roughness: 0.97,
+    metalness: 0.0,
+    envMapIntensity: 0.15
   });
   disposables.push(foamGeom, foamMat);
   const foamMesh = new THREE.Mesh(foamGeom, foamMat);
-  foamMesh.position.set(0, 0.08, 0);
+  foamMesh.position.set(0, 0.79, 0);
   foamMesh.receiveShadow = true;
   caseGroup.add(foamMesh);
+
+  const standoffGeom = new THREE.CylinderGeometry(0.22, 0.22, 0.12, 16);
+  const standoffMat = new THREE.MeshStandardMaterial({
+    color: 0xd49b54,
+    metalness: 0.85,
+    roughness: 0.28
+  });
+  disposables.push(standoffGeom, standoffMat);
+  const standoffCoords: [number, number][] = [
+    [-KB_INNER_W * 0.46, -KB_INNER_D * 0.42],
+    [0, -KB_INNER_D * 0.42],
+    [KB_INNER_W * 0.46, -KB_INNER_D * 0.42],
+    [-KB_INNER_W * 0.46, KB_INNER_D * 0.42],
+    [0, KB_INNER_D * 0.42],
+    [KB_INNER_W * 0.46, KB_INNER_D * 0.42]
+  ];
+  for (const [sx, sz] of standoffCoords) {
+    const st = new THREE.Mesh(standoffGeom, standoffMat);
+    st.position.set(sx, 0.86, sz);
+    caseGroup.add(st);
+  }
+
+  // 4 Crisp Diagonal Brass CAD Guide Rails tracing exact corner trajectory from 05 Case -> 01 Keycaps
+  const guideX = CASE_OUTER_W * 0.5 - 0.34;
+  const guideZ = CASE_OUTER_D * 0.5 - 0.34;
+  const [cLx, cLy, cLz] = worldOffsetToKbLocal(...EXPLODED_WORLD_OFFSETS.case);
+  const [kLx, kLy, kLz] = worldOffsetToKbLocal(...EXPLODED_WORLD_OFFSETS.keycaps);
+  const guideCorners: [number, number][] = [
+    [-guideX, -guideZ],
+    [guideX, -guideZ],
+    [-guideX, guideZ],
+    [guideX, guideZ]
+  ];
+  const guidePts: THREE.Vector3[] = [];
+  for (const [gx, gz] of guideCorners) {
+    guidePts.push(
+      new THREE.Vector3(gx + cLx, 0.8 + cLy, gz + cLz),
+      new THREE.Vector3(gx + kLx, ASSEMBLED_Y.keycaps + 0.35 + kLy, gz + kLz)
+    );
+  }
+  const guideGeom = new THREE.BufferGeometry().setFromPoints(guidePts);
+  const guideMat = new THREE.LineDashedMaterial({
+    color: 0xd49b54,
+    dashSize: 0.48,
+    gapSize: 0.36,
+    transparent: true,
+    opacity: 0
+  });
+  disposables.push(guideGeom, guideMat);
+  const guideLines = new THREE.LineSegments(guideGeom, guideMat);
+  guideLines.computeLineDistances();
+  guideLines.visible = false;
+  kbBody.add(guideLines);
 
   // USB-C machined rear port centered cleanly in the elevated rear CNC wedge wall behind Esc
   const usbPortX = -CASE_OUTER_W / 2 + 1.85;
@@ -606,8 +695,9 @@ export function buildKeyboard3D(
   });
   const pcbTopMat = new THREE.MeshStandardMaterial({
     map: pcbTex,
-    roughness: 0.46,
-    metalness: 0.28
+    roughness: 0.64,
+    metalness: 0.15,
+    envMapIntensity: 0.35
   });
   const pcbGeom = new THREE.BoxGeometry(KB_INNER_W + 0.04, 0.14, KB_INNER_D + 0.04);
   disposables.push(pcbEdgeMat, pcbTopMat, pcbGeom);
@@ -659,34 +749,62 @@ export function buildKeyboard3D(
   plateGroup.add(plateMesh);
 
   // =========================================================================
-  // LAYER 4: 68 Mechanical Switches
+  // LAYER 4: 68 Detailed Multi-Part MX Mechanical Switches (Bottom + Top Housing + Gold Pins + Stem)
   // =========================================================================
   const switchesGroup = new THREE.Group();
   switchesGroup.position.y = ASSEMBLED_Y.switches;
   kbBody.add(switchesGroup);
 
-  const swHousingGeom = new THREE.BoxGeometry(1.06, 0.32, 1.06);
+  const swHousingGeom = new THREE.BoxGeometry(1.16, 0.34, 1.16);
   const swHousingMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#282624'),
-    roughness: 0.6,
-    metalness: 0.06
+    color: new THREE.Color('#2E2C29'),
+    roughness: 0.52,
+    metalness: 0.1
   });
 
-  const stemBarXGeom = new THREE.BoxGeometry(0.46, 0.24, 0.14);
-  const stemBarZGeom = new THREE.BoxGeometry(0.14, 0.24, 0.46);
+  const swTopGeom = new THREE.BoxGeometry(0.96, 0.22, 0.96);
+  const swTopMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#4B4640'),
+    roughness: 0.34,
+    metalness: 0.14
+  });
+
+  const swPinGeom = new THREE.BoxGeometry(0.54, 0.2, 0.08);
+  const swPinMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#D9A552'),
+    roughness: 0.26,
+    metalness: 0.88
+  });
+
+  const stemBarXGeom = new THREE.BoxGeometry(0.48, 0.3, 0.15);
+  const stemBarZGeom = new THREE.BoxGeometry(0.15, 0.3, 0.48);
   const stemMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color('#E8DEC8'),
-    roughness: 0.46,
+    roughness: 0.42,
     metalness: 0.04
   });
-  disposables.push(swHousingGeom, swHousingMat, stemBarXGeom, stemBarZGeom, stemMat);
+  disposables.push(
+    swHousingGeom,
+    swHousingMat,
+    swTopGeom,
+    swTopMat,
+    swPinGeom,
+    swPinMat,
+    stemBarXGeom,
+    stemBarZGeom,
+    stemMat
+  );
 
   const totalKeys = 68;
   const housingInst = new THREE.InstancedMesh(swHousingGeom, swHousingMat, totalKeys);
+  const topHousingInst = new THREE.InstancedMesh(swTopGeom, swTopMat, totalKeys);
+  const pinInst = new THREE.InstancedMesh(swPinGeom, swPinMat, totalKeys);
   const stemXInst = new THREE.InstancedMesh(stemBarXGeom, stemMat, totalKeys);
   const stemZInst = new THREE.InstancedMesh(stemBarZGeom, stemMat, totalKeys);
   housingInst.castShadow = true;
   housingInst.receiveShadow = true;
+  topHousingInst.castShadow = true;
+  topHousingInst.receiveShadow = true;
   stemXInst.castShadow = true;
   stemZInst.castShadow = true;
 
@@ -702,11 +820,21 @@ export function buildKeyboard3D(
       const xCenter = startX + (cursorU + key.width / 2) * UNIT;
       cursorU += key.width;
 
-      dummy.position.set(xCenter, 0.12, zCenter);
+      dummy.rotation.set(0, 0, 0);
+
+      dummy.position.set(xCenter, -0.06, zCenter);
+      dummy.updateMatrix();
+      pinInst.setMatrixAt(keyIdx, dummy.matrix);
+
+      dummy.position.set(xCenter, 0.14, zCenter);
       dummy.updateMatrix();
       housingInst.setMatrixAt(keyIdx, dummy.matrix);
 
-      dummy.position.set(xCenter, 0.3, zCenter);
+      dummy.position.set(xCenter, 0.34, zCenter);
+      dummy.updateMatrix();
+      topHousingInst.setMatrixAt(keyIdx, dummy.matrix);
+
+      dummy.position.set(xCenter, 0.5, zCenter);
       dummy.updateMatrix();
       stemXInst.setMatrixAt(keyIdx, dummy.matrix);
       stemZInst.setMatrixAt(keyIdx, dummy.matrix);
@@ -714,13 +842,15 @@ export function buildKeyboard3D(
       keyIdx++;
     });
   });
+  pinInst.instanceMatrix.needsUpdate = true;
   housingInst.instanceMatrix.needsUpdate = true;
+  topHousingInst.instanceMatrix.needsUpdate = true;
   stemXInst.instanceMatrix.needsUpdate = true;
   stemZInst.instanceMatrix.needsUpdate = true;
-  switchesGroup.add(housingInst, stemXInst, stemZInst);
+  switchesGroup.add(pinInst, housingInst, topHousingInst, stemXInst, stemZInst);
 
   // Pitch-dark AO cavity floor right under keycap skirts
-  const aoBedGeom = new THREE.PlaneGeometry(KB_INNER_W + 0.22, KB_INNER_D + 0.22);
+  const aoBedGeom = new THREE.PlaneGeometry(KB_INNER_W + 0.14, KB_INNER_D + 0.14);
   aoBedGeom.rotateX(-Math.PI / 2);
   const aoBedMat = new THREE.MeshBasicMaterial({
     color: 0x040404,
@@ -777,11 +907,11 @@ export function buildKeyboard3D(
       const mat = new THREE.MeshStandardMaterial({
         map: topTex,
         normalMap: pbtMaps.normalMap,
-        normalScale: new THREE.Vector2(0.12, 0.12),
+        normalScale: new THREE.Vector2(0.19, 0.19),
         roughnessMap: pbtMaps.roughnessMap,
-        roughness: 0.76,
+        roughness: 0.7,
         metalness: 0.0,
-        envMapIntensity: 0.42
+        envMapIntensity: 0.52
       });
 
       const capMesh = new THREE.Mesh(geom, mat);
@@ -790,6 +920,9 @@ export function buildKeyboard3D(
       capMesh.receiveShadow = true;
       capMesh.name = key.code;
       capMesh.userData.keyCode = key.code;
+
+      const nx = xCenter / (KB_INNER_W * 0.5);
+      const nz = zCenter / (KB_INNER_D * 0.5);
 
       keycapsGroup.add(capMesh);
       keycapMeshes.push(capMesh);
@@ -802,7 +935,11 @@ export function buildKeyboard3D(
         fgHex,
         legendStyle: initialConfig.legendStyle,
         signature: `${bgHex}|${fgHex}|${initialConfig.legendStyle}`,
+        baseX: xCenter,
         baseY: 0,
+        baseZ: zCenter,
+        spreadX: nx * 0.58,
+        spreadZ: nz * 0.34,
         currentDrop: 0,
         targetDrop: 0
       });
@@ -849,21 +986,21 @@ export function buildKeyboard3D(
   }
 
   // =========================================================================
-  // Right-Edge 3D Layer Annotation Anchors
+  // Right-Edge 3D Layer Annotation Anchors (strictly ordered 01 -> 05 top-to-bottom, zero crossing!)
   // =========================================================================
-  const makeAnchor = (parent: THREE.Group, yOffset: number) => {
+  const makeAnchor = (parent: THREE.Group, xOffset: number, yOffset: number, zOffset = 0) => {
     const obj = new THREE.Object3D();
-    obj.position.set(CASE_OUTER_W / 2 + 0.35, yOffset, 0);
+    obj.position.set(xOffset, yOffset, zOffset);
     parent.add(obj);
     return obj;
   };
 
   const layerAnchors: Record<LayerId, THREE.Object3D> = {
-    keycaps: makeAnchor(keycapsGroup, 0.55),
-    switches: makeAnchor(switchesGroup, 0.3),
-    plate: makeAnchor(plateGroup, 0.1),
-    pcb: makeAnchor(pcbGroup, 0.1),
-    case: makeAnchor(caseGroup, 0.3)
+    keycaps: makeAnchor(keycapsGroup, CASE_OUTER_W / 2 + 0.8, 0.75, 0),
+    switches: makeAnchor(switchesGroup, CASE_OUTER_W / 2 + 0.5, 0.42, 0),
+    plate: makeAnchor(plateGroup, CASE_OUTER_W / 2 + 0.4, 0.12, 0),
+    pcb: makeAnchor(pcbGroup, CASE_OUTER_W / 2 + 0.4, 0.12, 0),
+    case: makeAnchor(caseGroup, CASE_OUTER_W / 2 + 0.4, 0.55, 0)
   };
 
   kbBody.updateMatrixWorld(true);
@@ -983,7 +1120,10 @@ export function buildKeyboard3D(
   applyPlateMaterial(initialConfig.plateMaterial);
   applyCaseFinish(initialConfig.caseFinish);
 
-  let isExploded = false;
+  let isExploded = Boolean(initialConfig.initialExploded);
+  let explodeProgress = isExploded ? 1 : 0;
+  let lastAppliedExplode = -1;
+
   const layerGroups: Record<LayerId, THREE.Group> = {
     case: caseGroup,
     pcb: pcbGroup,
@@ -991,6 +1131,50 @@ export function buildKeyboard3D(
     switches: switchesGroup,
     keycaps: keycapsGroup
   };
+
+  const explodedLocalOffsets: Record<LayerId, [number, number, number]> = {
+    case: worldOffsetToKbLocal(...EXPLODED_WORLD_OFFSETS.case),
+    pcb: worldOffsetToKbLocal(...EXPLODED_WORLD_OFFSETS.pcb),
+    plate: worldOffsetToKbLocal(...EXPLODED_WORLD_OFFSETS.plate),
+    switches: worldOffsetToKbLocal(...EXPLODED_WORLD_OFFSETS.switches),
+    keycaps: worldOffsetToKbLocal(...EXPLODED_WORLD_OFFSETS.keycaps)
+  };
+
+  const applyExplodePose = (p: number) => {
+    const e = easeInOutCubic(p);
+
+    // Strictly ordered 5-layer bold diagonal cascade (05 Case grounded -> 04 PCB -> 03 Plate -> 02 Switches -> 01 Keycaps)
+    (Object.keys(layerGroups) as LayerId[]).forEach((id) => {
+      const g = layerGroups[id];
+      const [lx, ly, lz] = explodedLocalOffsets[id];
+      g.position.set(lx * e, ASSEMBLED_Y[id] + ly * e, lz * e);
+    });
+
+    switchesGroup.visible = isExploded || p > 0.02;
+
+    // Subtle crisp breathing gap between keycaps when exploded (cohesive, never broken/scattered)
+    keyEntries.forEach((entry) => {
+      entry.mesh.position.set(
+        entry.baseX + entry.spreadX * e,
+        entry.baseY - entry.currentDrop,
+        entry.baseZ + entry.spreadZ * e
+      );
+      entry.mesh.rotation.set(0, 0, 0);
+    });
+
+    // Coiled cable stays 100% grounded on deskmat at y = 0 and slides gently clear backward
+    cableGroup.position.set(0, 0, -0.45 * e);
+
+    // AO bed fades out cleanly while 4 diagonal brass CAD guide rails fade in
+    aoBedMat.opacity = 0.96 * Math.max(0, 1 - p * 3.0);
+    aoBed.visible = aoBedMat.opacity > 0.02;
+
+    guideMat.opacity = 0.34 * Math.max(0, (p - 0.35) / 0.65);
+    guideLines.visible = guideMat.opacity > 0.01;
+  };
+
+  applyExplodePose(explodeProgress);
+  lastAppliedExplode = explodeProgress;
 
   return {
     group: root,
@@ -1018,49 +1202,24 @@ export function buildKeyboard3D(
     setCaseFinish: applyCaseFinish,
     setKeycapAppearance: applyKeycapAppearance,
     update: (dt: number, prefersReducedMotion: boolean) => {
-      const layerAlpha = prefersReducedMotion ? 1 : 1 - Math.exp(-dt * 6.2);
-      const targetMap = isExploded ? EXPLODED_Y : ASSEMBLED_Y;
+      const layerAlpha = prefersReducedMotion ? 1 : 1 - Math.exp(-dt * 5.8);
+      const targetExplode = isExploded ? 1 : 0;
       let animating = false;
       let layersMoved = false;
 
-      (Object.keys(layerGroups) as LayerId[]).forEach((id) => {
-        const g = layerGroups[id];
-        const diff = targetMap[id] - g.position.y;
-        if (Math.abs(diff) > 0.0015) {
-          g.position.y += diff * layerAlpha;
-          animating = true;
-          layersMoved = true;
-        } else if (g.position.y !== targetMap[id]) {
-          g.position.y = targetMap[id];
-          layersMoved = true;
-        }
-      });
-
-      const explodeProgress = Math.min(
-        1,
-        Math.max(0, (keycapsGroup.position.y - ASSEMBLED_Y.keycaps) / 1.2)
-      );
-      switchesGroup.visible = isExploded || explodeProgress > 0.04;
-
-      const targetAoOpacity = isExploded ? 0 : 0.96;
-      const aoDiff = targetAoOpacity - aoBedMat.opacity;
-      if (Math.abs(aoDiff) > 0.003) {
-        aoBedMat.opacity += aoDiff * layerAlpha;
+      const diff = targetExplode - explodeProgress;
+      if (Math.abs(diff) > 0.0006) {
+        explodeProgress += diff * layerAlpha;
         animating = true;
-      } else {
-        aoBedMat.opacity = targetAoOpacity;
+        layersMoved = true;
+      } else if (explodeProgress !== targetExplode) {
+        explodeProgress = targetExplode;
+        layersMoved = true;
       }
-      aoBed.visible = aoBedMat.opacity > 0.02;
 
-      const cableTargetY = isExploded ? EXPLODED_Y.case : 0;
-      const cableDiff = cableTargetY - cableGroup.position.y;
-      if (Math.abs(cableDiff) > 0.0015) {
-        cableGroup.position.y += cableDiff * layerAlpha;
-        animating = true;
-        layersMoved = true;
-      } else if (cableGroup.position.y !== cableTargetY) {
-        cableGroup.position.y = cableTargetY;
-        layersMoved = true;
+      if (explodeProgress !== lastAppliedExplode) {
+        applyExplodePose(explodeProgress);
+        lastAppliedExplode = explodeProgress;
       }
 
       keyEntries.forEach((entry) => {
@@ -1179,7 +1338,7 @@ function buildCoiledAviatorCable(
   plugGroup.localToWorld(plugExit);
 
   // 2. Straight rear lead from USB-C port into the left end of the chunky coil
-  const coilZ = -9.45; // 4cm clear behind rear bezel -> ALL 28 coil turns 100% proudly visible!
+  const coilZ = -8.95; // Rests 100% flat inside rear felt deskmat border (z = -10.0) & clear of keyboard
   const coilStartX = portAnchor.x + 0.15;
   const coilLength = 12.6;
   const coilEndX = coilStartX + coilLength;
@@ -1235,19 +1394,19 @@ function buildCoiledAviatorCable(
   group.add(cableShadowMesh);
 
   // 4. Crisp 90° bend backward across deskmat edge onto walnut wood into GX16 Aviator Connector
-  const avDirAngle = THREE.MathUtils.degToRad(30);
-  const aviatorCenter = new THREE.Vector3(coilEndX - 0.45, woodSurfaceY + 0.62, -13.15);
+  const avDirAngle = THREE.MathUtils.degToRad(24);
+  const aviatorCenter = new THREE.Vector3(coilEndX - 0.1, woodSurfaceY + 0.5, -13.15);
 
   const avFrontJoin = new THREE.Vector3(
-    aviatorCenter.x + Math.sin(avDirAngle) * 1.75,
-    aviatorCenter.y - 0.14,
-    aviatorCenter.z + Math.cos(avDirAngle) * 1.75
+    aviatorCenter.x + Math.sin(avDirAngle) * 1.78,
+    aviatorCenter.y - 0.1,
+    aviatorCenter.z + Math.cos(avDirAngle) * 1.78
   );
 
   const bridgeCurve = new THREE.CatmullRomCurve3([
     coilPoints[coilPoints.length - 1],
-    new THREE.Vector3(coilEndX + 0.45, matSurfaceY + 0.35, coilZ - 0.8),
-    new THREE.Vector3(coilEndX + 0.32, woodSurfaceY + 0.36, -11.1),
+    new THREE.Vector3(coilEndX + 0.48, matSurfaceY + 0.28, coilZ - 0.85),
+    new THREE.Vector3(coilEndX + 0.65, woodSurfaceY + 0.28, -10.95),
     avFrontJoin
   ]);
   const bridgeGeom = new THREE.TubeGeometry(bridgeCurve, 24, cableRadius, 12, false);
@@ -1314,17 +1473,18 @@ function buildCoiledAviatorCable(
   avShadowMesh.rotation.y = avDirAngle;
   group.add(avShadowMesh);
 
-  // 6. Tail cable exiting rear of GX16 connector and dropping cleanly off the rear edge of the walnut desk (z = -15.6)
+  // 6. Tail cable exiting rear of GX16 connector and gliding cleanly across walnut desk to rear edge (z = -19.6)
   aviatorGroup.updateMatrixWorld(true);
   const avExit = new THREE.Vector3(0, -0.1, -1.82);
   aviatorGroup.localToWorld(avExit);
 
   const tailCurve = new THREE.CatmullRomCurve3([
     avExit,
-    new THREE.Vector3(avExit.x - 0.55, woodSurfaceY + 0.22, -14.5),
-    new THREE.Vector3(avExit.x - 0.95, woodSurfaceY + 0.16, -15.48),
-    new THREE.Vector3(avExit.x - 1.12, -0.55, -15.72),
-    new THREE.Vector3(avExit.x - 1.2, -2.6, -15.76)
+    new THREE.Vector3(avExit.x - 0.65, woodSurfaceY + 0.24, -15.6),
+    new THREE.Vector3(avExit.x - 1.3, woodSurfaceY + 0.22, -17.9),
+    new THREE.Vector3(avExit.x - 1.65, woodSurfaceY + 0.16, -19.5),
+    new THREE.Vector3(avExit.x - 1.85, -0.65, -19.72),
+    new THREE.Vector3(avExit.x - 1.92, -2.8, -19.75)
   ]);
   const tailGeom = new THREE.TubeGeometry(tailCurve, 28, cableRadius, 10, false);
   disposables.push(tailGeom);

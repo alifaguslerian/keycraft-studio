@@ -31,6 +31,15 @@ export interface TranslationSchema {
     layerPcb: string;
     layerCase: string;
     pcbSubtitle: string;
+    layerKeycapsDetail: string;
+    layerPlateDetail: string;
+    layerPcbDetail: string;
+    layerCaseDetail: string;
+    layerBadgeKeycaps: string;
+    layerBadgeSwitches: string;
+    layerBadgePlate: string;
+    layerBadgePcb: string;
+    layerBadgeCase: string;
   };
   workbench: {
     secSwitch: string;
@@ -154,10 +163,19 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       rightClickHint: 'Klik kanan tombol 3D',
       layerKeycaps: '01 KEYCAPS',
       layerSwitches: '02 SWITCHES',
-      layerPlate: '03 PLATE',
+      layerPlate: '03 SWITCH PLATE',
       layerPcb: '04 HOT-SWAP PCB',
       layerCase: '05 CNC CASE',
-      pcbSubtitle: 'FR4 1.6mm · Hot-Swap · USB-C'
+      pcbSubtitle: 'Hot-Swap 5-Pin · STM32',
+      layerKeycapsDetail: 'Cherry Profile · Double-Shot PBT 1.5mm · 68 Tombol (16.0u)',
+      layerPlateDetail: '68 Cutout Presisi · Penentu Kekakuan & Resonansi Suara',
+      layerPcbDetail: 'FR4 1.6mm · Jalur Tembaga Emas · Socket 5-Pin · Port USB-C',
+      layerCaseDetail: 'Aluminium 6063 CNC Unibody · Kemiringan 8.8° · Busa Poron',
+      layerBadgeKeycaps: 'PBT 1.5mm',
+      layerBadgeSwitches: '68× MX',
+      layerBadgePlate: '1.5mm CNC',
+      layerBadgePcb: 'REV 2.4',
+      layerBadgeCase: '8.8° WEDGE'
     },
     workbench: {
       secSwitch: '01 / PILIHAN SWITCH',
@@ -279,10 +297,19 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       rightClickHint: 'Right-click any 3D key',
       layerKeycaps: '01 KEYCAPS',
       layerSwitches: '02 SWITCHES',
-      layerPlate: '03 PLATE',
+      layerPlate: '03 SWITCH PLATE',
       layerPcb: '04 HOT-SWAP PCB',
       layerCase: '05 CNC CASE',
-      pcbSubtitle: 'FR4 1.6mm · Hot-Swap · USB-C'
+      pcbSubtitle: '5-Pin Hot-Swap · STM32',
+      layerKeycapsDetail: 'Cherry Profile · 1.5mm Double-Shot PBT · 68 Keys (16.0u)',
+      layerPlateDetail: '68 Precision Cutouts · Shapes Typing Flex & Resonance',
+      layerPcbDetail: '1.6mm FR4 · Gold Copper Traces · 5-Pin Sockets · USB-C',
+      layerCaseDetail: '6063 Unibody CNC Aluminum · 8.8° Wedge · Poron Foam',
+      layerBadgeKeycaps: '1.5mm PBT',
+      layerBadgeSwitches: '68× MX',
+      layerBadgePlate: '1.5mm CNC',
+      layerBadgePcb: 'REV 2.4',
+      layerBadgeCase: '8.8° WEDGE'
     },
     workbench: {
       secSwitch: '01 / SWITCH SELECTION',

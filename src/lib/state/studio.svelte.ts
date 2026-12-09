@@ -54,6 +54,8 @@ function loadSavedPresets(): SavedPreset[] {
 
 function loadSavedLang(): Lang {
   if (typeof window === 'undefined') return 'id';
+  const param = new URLSearchParams(window.location.search).get('lang');
+  if (param === 'en' || param === 'id') return param;
   try {
     const raw = window.localStorage.getItem(STORAGE_LANG_KEY);
     return raw === 'en' || raw === 'id' ? raw : 'id';
@@ -68,6 +70,17 @@ function loadInitialCameraPreset(): CameraPreset {
   return param === 'typing' || param === 'detail' || param === 'studio' ? param : 'studio';
 }
 
+function loadInitialExploded(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('explode') === '1';
+}
+
+function loadInitialSoundLab(): boolean {
+  if (typeof window === 'undefined') return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get('sound') === '1' && params.get('explode') !== '1';
+}
+
 class StudioStore {
   lang = $state<Lang>(loadSavedLang());
   switchType = $state<SwitchId>('creamy-linear');
@@ -80,7 +93,7 @@ class StudioStore {
   // Live Hardware & Camera State
   activeKeys = $state<Record<string, boolean>>({});
   cameraPreset = $state<CameraPreset>(loadInitialCameraPreset());
-  isExploded = $state(false);
+  isExploded = $state(loadInitialExploded());
   stageTilt = $state(22);
   deskLampAmbience = $state(true);
 
@@ -95,7 +108,7 @@ class StudioStore {
   // Window & Overlay Visibility
   activeTab = $state<WorkbenchTab>('switches');
   isTrayCollapsed = $state(false);
-  showAcousticHud = $state(false);
+  showAcousticHud = $state(loadInitialSoundLab());
   showPresetsPopover = $state(false);
   showSummarySheet = $state(false);
   contextMenu = $state<{ open: boolean; x: number; y: number; keyCode: string | null }>({

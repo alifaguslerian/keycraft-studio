@@ -15,6 +15,7 @@ import {
   CASE_OUTER_W,
   createRoundedRectShape,
   createSculptedKeycapGeometry,
+  EXPLODED_WORLD_OFFSETS,
   type InitialKeyboardConfig,
   type LayerId
 } from './keyboardMesh';
@@ -93,16 +94,16 @@ const CAMERA_PRESETS_ASSEMBLED: Record<CameraPreset, CameraRigPreset> = {
 
 const CAMERA_PRESETS_EXPLODED: Record<CameraPreset, CameraRigPreset> = {
   studio: {
-    position: new THREE.Vector3(-24.0, 36.2, 54.0),
-    target: new THREE.Vector3(1.8, 3.6, -0.6)
+    position: new THREE.Vector3(-25.0, 36.5, 81.0),
+    target: new THREE.Vector3(12.2, 8.8, -2.0)
   },
   typing: {
-    position: new THREE.Vector3(-1.8, 36.5, 55.5),
-    target: new THREE.Vector3(2.2, 3.6, -0.4)
+    position: new THREE.Vector3(12.2, 37.5, 85.0),
+    target: new THREE.Vector3(12.8, 8.8, -2.0)
   },
   detail: {
-    position: new THREE.Vector3(23.8, 34.5, 52.5),
-    target: new THREE.Vector3(2.6, 3.6, -0.5)
+    position: new THREE.Vector3(46.0, 36.5, 76.0),
+    target: new THREE.Vector3(12.6, 8.8, -2.0)
   }
 };
 
@@ -226,11 +227,11 @@ function buildArchitectDeskLamp(
 
   disposables.push(matteArmMat, chromeHardwareMat, reflectorMat, bulbMat);
 
-  // 1. Weighted Circular Base
-  const baseX = -21.2;
-  const baseZ = -10.8;
+  // 1. Weighted Circular Base (seated cleanly on rear-left walnut wood, clear of Left Speaker & Deskmat)
+  const baseX = -21.6;
+  const baseZ = -13.6;
 
-  const baseShadowGeom = new THREE.PlaneGeometry(7.0, 7.0);
+  const baseShadowGeom = new THREE.PlaneGeometry(6.2, 6.2);
   baseShadowGeom.rotateX(-Math.PI / 2);
   const baseShadowMat = new THREE.MeshBasicMaterial({
     map: circleShadowTex,
@@ -240,12 +241,12 @@ function buildArchitectDeskLamp(
   });
   disposables.push(baseShadowGeom, baseShadowMat);
   const baseShadow = new THREE.Mesh(baseShadowGeom, baseShadowMat);
-  baseShadow.position.set(baseX + 0.18, 0.015, baseZ + 0.12);
+  baseShadow.position.set(baseX + 0.16, 0.015, baseZ + 0.12);
   lampRoot.add(baseShadow);
 
-  const baseDiscGeom = new THREE.CylinderGeometry(2.38, 2.58, 0.42, 32);
-  const baseCollarGeom = new THREE.CylinderGeometry(0.66, 1.15, 0.44, 24);
-  const baseTurretGeom = new THREE.CylinderGeometry(0.32, 0.36, 0.88, 16);
+  const baseDiscGeom = new THREE.CylinderGeometry(2.08, 2.25, 0.42, 32);
+  const baseCollarGeom = new THREE.CylinderGeometry(0.62, 1.05, 0.44, 24);
+  const baseTurretGeom = new THREE.CylinderGeometry(0.3, 0.34, 0.88, 16);
   disposables.push(baseDiscGeom, baseCollarGeom, baseTurretGeom);
 
   const baseDisc = new THREE.Mesh(baseDiscGeom, matteArmMat);
@@ -259,21 +260,21 @@ function buildArchitectDeskLamp(
   baseTurret.position.set(baseX, 1.12, baseZ);
   lampRoot.add(baseDisc, baseCollar, baseTurret);
 
-  // 2. Lower Twin Parallel Arm Rods + Chrome Tension Springs
-  const pBaseA = new THREE.Vector3(baseX - 0.16, 1.48, baseZ + 0.14);
-  const pBaseB = new THREE.Vector3(baseX + 0.18, 1.62, baseZ - 0.14);
-  const pElbowA = new THREE.Vector3(-25.2, 8.2, -7.85);
-  const pElbowB = new THREE.Vector3(-24.8, 8.48, -8.12);
+  // 2. Lower Twin Parallel Arm Rods + Chrome Tension Springs (angled cleanly clear of Left Speaker)
+  const pBaseA = new THREE.Vector3(baseX - 0.16, 1.48, baseZ + 0.12);
+  const pBaseB = new THREE.Vector3(baseX + 0.18, 1.62, baseZ - 0.12);
+  const pElbowA = new THREE.Vector3(-23.22, 8.42, -12.92);
+  const pElbowB = new THREE.Vector3(-22.82, 8.7, -13.18);
 
   lampRoot.add(
     createRodBetween(pBaseA, pElbowA, 0.13, 0.13, 10, matteArmMat, false, disposables),
     createRodBetween(pBaseB, pElbowB, 0.13, 0.13, 10, matteArmMat, false, disposables)
   );
 
-  const springStart = new THREE.Vector3(baseX - 0.5, 2.15, baseZ + 0.44);
-  const springEnd = new THREE.Vector3(-23.5, 5.45, -9.2);
+  const springStart = new THREE.Vector3(baseX - 0.28, 2.15, baseZ + 0.22);
+  const springEnd = new THREE.Vector3(-22.45, 5.55, -13.28);
   lampRoot.add(
-    createRodBetween(springStart, springEnd, 0.23, 0.23, 12, chromeHardwareMat, false, disposables),
+    createRodBetween(springStart, springEnd, 0.22, 0.22, 12, chromeHardwareMat, false, disposables),
     createRodBetween(
       new THREE.Vector3(baseX, 1.38, baseZ),
       springStart,
@@ -286,7 +287,7 @@ function buildArchitectDeskLamp(
     )
   );
 
-  const elbowCenter = new THREE.Vector3(-24.95, 8.42, -7.96);
+  const elbowCenter = new THREE.Vector3(-23.0, 8.6, -13.02);
   const elbowPlateGeom = new RoundedBoxGeometry(1.05, 1.15, 0.56, 2, 0.1);
   const elbowBoltGeom = new THREE.CylinderGeometry(0.26, 0.26, 0.78, 14);
   elbowBoltGeom.rotateX(Math.PI / 2);
@@ -294,7 +295,7 @@ function buildArchitectDeskLamp(
 
   const elbowPlate = new THREE.Mesh(elbowPlateGeom, matteArmMat);
   elbowPlate.position.copy(elbowCenter);
-  elbowPlate.rotation.z = THREE.MathUtils.degToRad(-20);
+  elbowPlate.rotation.z = THREE.MathUtils.degToRad(-14);
 
   const elbowBolt = new THREE.Mesh(elbowBoltGeom, chromeHardwareMat);
   elbowBolt.position.copy(elbowCenter);
@@ -302,16 +303,16 @@ function buildArchitectDeskLamp(
 
   // 3. Upper Twin Parallel Arm Rods terminating cleanly at the Top Rear Swivel Yoke
   const headPivot = new THREE.Group();
-  headPivot.position.set(-15.0, 14.8, -6.4);
-  headPivot.lookAt(5.5, 0.2, 7.5);
+  headPivot.position.set(-15.0, 15.0, -8.4);
+  headPivot.lookAt(4.5, 0.2, 6.2);
   lampRoot.add(headPivot);
 
   headPivot.updateMatrixWorld(true);
   const yokeMountWorld = new THREE.Vector3(0, 0.65, -2.55);
   headPivot.localToWorld(yokeMountWorld);
 
-  const pUpperStartA = new THREE.Vector3(-24.85, 8.66, -7.82);
-  const pUpperStartB = new THREE.Vector3(-24.68, 8.24, -8.06);
+  const pUpperStartA = new THREE.Vector3(-22.9, 8.84, -12.88);
+  const pUpperStartB = new THREE.Vector3(-22.72, 8.42, -13.14);
   const pWristA = yokeMountWorld.clone().add(new THREE.Vector3(0, 0.18, 0.06));
   const pWristB = yokeMountWorld.clone().add(new THREE.Vector3(0, -0.18, -0.06));
 
@@ -390,8 +391,8 @@ function buildArchitectDeskLamp(
   });
   disposables.push(haloTex, haloMat);
   const haloSprite = new THREE.Sprite(haloMat);
-  haloSprite.position.set(0, 0, 1.35);
-  haloSprite.scale.set(5.4, 5.4, 1);
+  haloSprite.position.set(0, 0, 0.5);
+  haloSprite.scale.set(4.8, 4.8, 1);
   headPivot.add(haloSprite);
 
   return { group: lampRoot, bulbMat, reflectorMat, haloMat };
@@ -435,7 +436,7 @@ function buildStudioMonitorSpeaker(
 
   disposables.push(cabinetMat, driverConeMat, rubberMat, trimRingMat);
 
-  const shGeom = new THREE.PlaneGeometry(9.4, 9.8);
+  const shGeom = new THREE.PlaneGeometry(8.4, 8.6);
   shGeom.rotateX(-Math.PI / 2);
   const shMat = new THREE.MeshBasicMaterial({
     map: circleShadowTex,
@@ -583,11 +584,11 @@ function buildStudioWorkbenchProps(
     switchHousingTopMat
   );
 
-  // 1. 3x3 CNC Keycap & Switch Macro-Pad on Left Walnut Desk
+  // 1. 3x3 CNC Keycap & Switch Macro-Pad on Left Walnut Desk (clean clearance from Deskmat, Speaker & Tools)
   const testerGroup = new THREE.Group();
-  testerGroup.position.set(-24.4, 0, 1.8);
-  testerGroup.rotation.y = THREE.MathUtils.degToRad(16);
-  testerGroup.scale.setScalar(0.92);
+  testerGroup.position.set(-25.8, 0, -0.6);
+  testerGroup.rotation.y = THREE.MathUtils.degToRad(15);
+  testerGroup.scale.setScalar(0.9);
   propsGroup.add(testerGroup);
 
   const testerShadowGeom = new THREE.PlaneGeometry(8.8, 8.8);
@@ -603,7 +604,7 @@ function buildStudioWorkbenchProps(
   testerShadow.position.set(0.2, 0.015, 0.15);
   testerGroup.add(testerShadow);
 
-  const trayShape = createRoundedRectShape(6.4, 6.4, 0.36);
+  const trayShape = createRoundedRectShape(6.22, 6.22, 0.34);
   const trayGeom = new THREE.ExtrudeGeometry(trayShape, {
     depth: 0.72,
     bevelEnabled: true,
@@ -622,7 +623,7 @@ function buildStudioWorkbenchProps(
   trayMesh.receiveShadow = true;
   testerGroup.add(trayMesh);
 
-  const testerWellGeom = new THREE.PlaneGeometry(5.8, 5.8);
+  const testerWellGeom = new THREE.PlaneGeometry(5.76, 5.76);
   testerWellGeom.rotateX(-Math.PI / 2);
   const testerWellMat = new THREE.MeshBasicMaterial({ color: 0x070708 });
   disposables.push(testerWellGeom, testerWellMat);
@@ -656,8 +657,8 @@ function buildStudioWorkbenchProps(
 
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 3; c++) {
-      const sx = (c - 1) * 1.92;
-      const sz = (r - 1) * 1.92;
+      const sx = (c - 1) * 1.9;
+      const sz = (r - 1) * 1.9;
       const slot = macroSlots[r][c];
 
       if (slot.kind === 'exposed') {
@@ -686,10 +687,10 @@ function buildStudioWorkbenchProps(
     }
   }
 
-  // 2. Sculpted Wire Keycap Puller & Angled ESD Tweezers
+  // 2. Sculpted Wire Keycap Puller & Angled ESD Tweezers (arranged cleanly in front of Macro-Pad, zero overlap)
   const pullerGroup = new THREE.Group();
-  pullerGroup.position.set(-23.0, 0.2, 8.6);
-  pullerGroup.rotation.y = THREE.MathUtils.degToRad(-14);
+  pullerGroup.position.set(-23.7, 0.2, 8.9);
+  pullerGroup.rotation.y = THREE.MathUtils.degToRad(-10);
   propsGroup.add(pullerGroup);
 
   const handleGeom = new RoundedBoxGeometry(1.12, 0.36, 3.6, 2, 0.14);
@@ -724,8 +725,8 @@ function buildStudioWorkbenchProps(
   pullerGroup.add(new THREE.Mesh(wireGeomB, steelWireMat));
 
   const twzGroup = new THREE.Group();
-  twzGroup.position.set(-25.0, 0.1, 7.5);
-  twzGroup.rotation.y = THREE.MathUtils.degToRad(-24);
+  twzGroup.position.set(-26.8, 0.1, 7.4);
+  twzGroup.rotation.y = THREE.MathUtils.degToRad(-18);
   propsGroup.add(twzGroup);
 
   const twzRear = new THREE.Vector3(0, 0.05, 3.1);
@@ -742,7 +743,7 @@ function buildStudioWorkbenchProps(
 
   // 3. Ergonomic Sculpted Matte-Slate Wireless Studio Mouse
   const mouseGroup = new THREE.Group();
-  mouseGroup.position.set(19.2, matTopY, -0.45);
+  mouseGroup.position.set(19.3, matTopY, -0.35);
   mouseGroup.rotation.y = THREE.MathUtils.degToRad(-9);
   propsGroup.add(mouseGroup);
 
@@ -872,7 +873,7 @@ export function createStudioScene(
   const camera = new THREE.PerspectiveCamera(32, initW / initH, 0.5, 240);
 
   let activePreset: CameraPreset = initialPreset;
-  let isExploded = false;
+  let isExploded = Boolean(initialConfig.initialExploded);
   let trayCollapsed = initialTrayCollapsed;
   let deskLampOn = initialLampOn;
 
@@ -967,11 +968,11 @@ export function createStudioScene(
   });
   disposables.push(wallGeom, wallMat);
   const wallMesh = new THREE.Mesh(wallGeom, wallMat);
-  wallMesh.position.set(0, 18.0, -15.9);
+  wallMesh.position.set(0, 18.0, -19.8);
   wallMesh.receiveShadow = true;
   staticSet.add(wallMesh);
 
-  // Zero-cost architectural wall-to-desk ambient occlusion crease along z = -15.86
+  // Zero-cost architectural wall-to-desk ambient occlusion crease along z = -19.74
   const creaseGeom = new THREE.PlaneGeometry(160, 3.2);
   const creaseMat = new THREE.MeshBasicMaterial({
     map: wallCreaseTex,
@@ -981,13 +982,13 @@ export function createStudioScene(
   });
   disposables.push(creaseGeom, creaseMat);
   const creaseMesh = new THREE.Mesh(creaseGeom, creaseMat);
-  creaseMesh.position.set(0, 1.55, -15.84);
+  creaseMesh.position.set(0, 1.55, -19.74);
   staticSet.add(creaseMesh);
 
   const walnut = createWalnutTextures(maxAnisotropy);
   disposables.push(walnut.map, walnut.normalMap, walnut.roughnessMap);
 
-  const deskGeom = new THREE.BoxGeometry(156, 1.8, 44.0);
+  const deskGeom = new THREE.BoxGeometry(156, 1.8, 48.0);
   const deskTopMat = new THREE.MeshStandardMaterial({
     map: walnut.map,
     normalMap: walnut.normalMap,
@@ -1012,7 +1013,7 @@ export function createStudioScene(
     deskEdgeMat,
     deskEdgeMat
   ]);
-  deskMesh.position.set(0, -0.9, 6.4);
+  deskMesh.position.set(0, -0.9, 4.4);
   deskMesh.receiveShadow = true;
   staticSet.add(deskMesh);
 
@@ -1021,10 +1022,10 @@ export function createStudioScene(
   disposables.push(felt.map, felt.normalMap, felt.roughnessMap);
 
   const matW = 43.2;
-  const matD = 21.4;
+  const matD = 20.6;
   const matThickness = 0.18;
-  const matCenterX = 0.7;
-  const matCenterZ = 0.05;
+  const matCenterX = 0.8;
+  const matCenterZ = 0.3;
   const matTopY = matThickness + 0.03;
 
   // Soft baked drop shadow grounding the felt deskmat onto the walnut tabletop
@@ -1088,8 +1089,8 @@ export function createStudioScene(
     circleShadowTex,
     disposables
   );
-  leftSpeaker.position.set(-27.2, 0, -11.3);
-  leftSpeaker.rotation.y = THREE.MathUtils.degToRad(24);
+  leftSpeaker.position.set(-29.2, 0, -13.4);
+  leftSpeaker.rotation.y = THREE.MathUtils.degToRad(22);
   staticSet.add(leftSpeaker);
 
   const rightSpeaker = buildStudioMonitorSpeaker(
@@ -1097,8 +1098,8 @@ export function createStudioScene(
     circleShadowTex,
     disposables
   );
-  rightSpeaker.position.set(20.4, 0, -11.7);
-  rightSpeaker.rotation.y = THREE.MathUtils.degToRad(-21);
+  rightSpeaker.position.set(22.2, 0, -15.0);
+  rightSpeaker.rotation.y = THREE.MathUtils.degToRad(-18);
   staticSet.add(rightSpeaker);
 
   const workbenchProps = buildStudioWorkbenchProps(
@@ -1124,18 +1125,18 @@ export function createStudioScene(
   const lampSpot = new THREE.SpotLight(
     0xffe4bc,
     deskLampOn ? 94 : 26,
-    105,
-    Math.PI / 3.1,
+    135,
+    Math.PI / 2.8,
     0.78,
-    1.28
+    1.22
   );
-  lampSpot.position.set(-15.5, 14.5, -4.4);
+  lampSpot.position.set(-15.5, 14.5, -6.4);
   lampSpot.target.position.set(1.4, 0.4, 0.5);
   lampSpot.castShadow = true;
   lampSpot.shadow.mapSize.width = 1024;
   lampSpot.shadow.mapSize.height = 1024;
   lampSpot.shadow.camera.near = 6;
-  lampSpot.shadow.camera.far = 54;
+  lampSpot.shadow.camera.far = 92;
   lampSpot.shadow.bias = -0.00025;
   lampSpot.shadow.normalBias = 0.014;
   lampSpot.shadow.radius = 2.2;
@@ -1151,13 +1152,13 @@ export function createStudioScene(
   const wallWashSpot = new THREE.SpotLight(
     0xffdeb0,
     deskLampOn ? 185 : 34,
-    54,
+    56,
     Math.PI / 2.85,
     0.92,
     1.32
   );
-  wallWashSpot.position.set(-14.6, 11.4, -6.2);
-  wallWashSpot.target.position.set(-12.2, 6.8, -15.9);
+  wallWashSpot.position.set(-14.8, 12.0, -9.2);
+  wallWashSpot.target.position.set(-12.2, 7.2, -19.8);
   scene.add(wallWashSpot);
   scene.add(wallWashSpot.target);
 
@@ -1178,9 +1179,14 @@ export function createStudioScene(
   disposables.push(contactGeom, contactMat);
 
   const contactShadow = new THREE.Mesh(contactGeom, contactMat);
-  contactShadow.position.set(0.45, matTopY + 0.014, 0.3);
-  contactShadow.matrixAutoUpdate = false;
-  contactShadow.updateMatrix();
+  const contactBaseX = 0.45;
+  const contactBaseZ = 0.3;
+  const [expCaseX, , expCaseZ] = EXPLODED_WORLD_OFFSETS.case;
+  contactShadow.position.set(
+    isExploded ? contactBaseX + expCaseX : contactBaseX,
+    matTopY + 0.014,
+    isExploded ? contactBaseZ + expCaseZ : contactBaseZ
+  );
   scene.add(contactShadow);
 
   // 10. 5-Layer 65% Compact (68-key, 16.0u) 3D Keyboard + Chunky Coiled Aviator Cable
@@ -1305,7 +1311,9 @@ export function createStudioScene(
     const targetReflEmissive = deskLampOn ? 0.42 : 0.05;
     const targetHaloOpacity = deskLampOn ? 0.48 : 0.0;
     const targetReticleOpacity = isExploded ? 0.0 : 0.38;
-    const targetContactOpacity = isExploded ? 0.44 : 0.9;
+    const targetContactOpacity = isExploded ? 0.72 : 0.9;
+    const targetContactX = isExploded ? contactBaseX + expCaseX : contactBaseX;
+    const targetContactZ = isExploded ? contactBaseZ + expCaseZ : contactBaseZ;
 
     let moved = false;
     [lampSpot.intensity, moved] = lerpTowards(lampSpot.intensity, targetSpot, lightAlpha, 0.08);
@@ -1345,6 +1353,10 @@ export function createStudioScene(
     );
     if (moved) keepRunning = true;
     [contactMat.opacity, moved] = lerpTowards(contactMat.opacity, targetContactOpacity, lightAlpha, 0.004);
+    if (moved) keepRunning = true;
+    [contactShadow.position.x, moved] = lerpTowards(contactShadow.position.x, targetContactX, lightAlpha, 0.01);
+    if (moved) keepRunning = true;
+    [contactShadow.position.z, moved] = lerpTowards(contactShadow.position.z, targetContactZ, lightAlpha, 0.01);
     if (moved) keepRunning = true;
 
     if (camAnimElapsed < CAM_ANIM_DURATION) {

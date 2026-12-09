@@ -609,7 +609,7 @@ export function createPbtGrainMaps(maxAnisotropy: number): {
  *   without muddy brown banding on the spacebar or front skirts!)
  * - Crisp shoulder bevel catchlight + high-contrast bold Gorton legends matching ref-moodboard.jpg.
  */
-export const KEYCAP_UV_INSET = 0.165;
+export const KEYCAP_UV_INSET = 0.19;
 
 function formatModifierLabel(key: KeyDef, rawText: string): string {
   if (key.code === 'CapsLock') return 'Caps Lock';
@@ -631,9 +631,8 @@ export function createKeycapTopTexture(
   legendStyle: LegendStyle = 'classic',
   maxAnisotropy = 8
 ): THREE.CanvasTexture {
-  // 256px base (still 5.5x supersampled per keycap on 1080p/1440p!) cuts VRAM by 75% & speeds theme swaps 4x!
-  const basePx = 256;
-  const widthPx = Math.min(640, Math.round(basePx * Math.max(1, key.width)));
+  const basePx = 288;
+  const widthPx = Math.min(720, Math.round(basePx * Math.max(1, key.width)));
   const heightPx = basePx;
 
   const canvas = document.createElement('canvas');
@@ -641,15 +640,16 @@ export function createKeycapTopTexture(
   canvas.height = heightPx;
   const ctx = canvas.getContext('2d')!;
 
-  // 1. Baked Concentric Skirt Crevice AO (reproduces crisp inter-keycap GTAO depth at 0.00ms GPU cost!)
-  ctx.fillStyle = scaleHexColor(bgHex, 0.45);
+  // 1. Razor-crisp Hairline Base Contact Seam AO ONLY at bottom 15% of skirt — keep visible angled
+  //    trapezoidal walls pure sunlit PBT (0.95..1.00) so real 3D lighting sculpts bright left / warm front / shaded right bevels!
+  ctx.fillStyle = scaleHexColor(bgHex, 0.34);
   ctx.fillRect(0, 0, widthPx, heightPx);
 
   const skirtBands: { t: number; factor: number }[] = [
-    { t: 0.16, factor: 0.58 },
-    { t: 0.36, factor: 0.74 },
-    { t: 0.62, factor: 0.87 },
-    { t: 0.88, factor: 0.96 }
+    { t: 0.08, factor: 0.62 },
+    { t: 0.18, factor: 0.88 },
+    { t: 0.34, factor: 0.97 },
+    { t: 0.62, factor: 1.0 }
   ];
 
   for (const band of skirtBands) {
@@ -657,24 +657,24 @@ export function createKeycapTopTexture(
     const my = heightPx * KEYCAP_UV_INSET * band.t;
     const bw = widthPx - mx * 2;
     const bh = heightPx - my * 2;
-    const br = Math.round(heightPx * 0.08);
+    const br = Math.round(heightPx * 0.09);
     ctx.fillStyle = scaleHexColor(bgHex, band.factor);
     ctx.beginPath();
     ctx.roundRect(mx, my, bw, bh, br);
     ctx.fill();
   }
 
-  // 2. Crisp Top Dish Plateau [0.165 .. 0.835]
+  // 2. Crisp Top Dish Plateau [KEYCAP_UV_INSET .. 1 - KEYCAP_UV_INSET]
   const dishX = Math.round(widthPx * KEYCAP_UV_INSET);
   const dishY = Math.round(heightPx * KEYCAP_UV_INSET);
   const dishW = Math.round(widthPx * (1 - KEYCAP_UV_INSET * 2));
   const dishH = Math.round(heightPx * (1 - KEYCAP_UV_INSET * 2));
-  const dishRadius = Math.round(dishH * 0.12);
+  const dishRadius = Math.round(dishH * 0.15);
 
-  // Subtle machined shoulder catchlight around dish edge
-  ctx.fillStyle = scaleHexColor(bgHex, 1.03);
+  // Delicate satin shoulder catchlight along curved top bevel rim
+  ctx.fillStyle = scaleHexColor(bgHex, 1.035);
   ctx.beginPath();
-  ctx.roundRect(dishX - 2, dishY - 2, dishW + 4, dishH + 4, dishRadius + 2);
+  ctx.roundRect(dishX - 3, dishY - 3, dishW + 6, dishH + 6, dishRadius + 3);
   ctx.fill();
 
   ctx.save();
@@ -688,24 +688,24 @@ export function createKeycapTopTexture(
   // Cylindrical finger-scoop subtle shading across top dish
   if (key.role !== 'space') {
     const scoopGrad = ctx.createLinearGradient(dishX, dishY, dishX + dishW, dishY + dishH * 0.35);
-    scoopGrad.addColorStop(0.0, 'rgba(255, 253, 248, 0.08)');
-    scoopGrad.addColorStop(0.28, 'rgba(0, 0, 0, 0.025)');
-    scoopGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.05)');
+    scoopGrad.addColorStop(0.0, 'rgba(255, 253, 248, 0.09)');
+    scoopGrad.addColorStop(0.28, 'rgba(0, 0, 0, 0.03)');
+    scoopGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.055)');
     scoopGrad.addColorStop(0.84, 'rgba(0, 0, 0, 0.02)');
-    scoopGrad.addColorStop(1.0, 'rgba(255, 253, 248, 0.06)');
+    scoopGrad.addColorStop(1.0, 'rgba(255, 253, 248, 0.075)');
     ctx.fillStyle = scoopGrad;
     ctx.fillRect(dishX, dishY, dishW, dishH);
   } else {
     const spaceGrad = ctx.createLinearGradient(0, dishY, 0, dishY + dishH);
-    spaceGrad.addColorStop(0.0, 'rgba(255, 253, 248, 0.11)');
+    spaceGrad.addColorStop(0.0, 'rgba(255, 253, 248, 0.12)');
     spaceGrad.addColorStop(0.48, 'rgba(255, 253, 248, 0.02)');
-    spaceGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.075)');
+    spaceGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0.08)');
     ctx.fillStyle = spaceGrad;
     ctx.fillRect(dishX, dishY, dishW, dishH);
   }
 
-  ctx.strokeStyle = 'rgba(255, 253, 248, 0.2)';
-  ctx.lineWidth = 1.8;
+  ctx.strokeStyle = 'rgba(255, 253, 248, 0.16)';
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.roundRect(dishX + 1, dishY + 1, dishW - 2, dishH - 2, dishRadius);
   ctx.stroke();
@@ -719,12 +719,12 @@ export function createKeycapTopTexture(
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      ctx.font = `600 ${Math.round(dishH * 0.265)}px ${fontFamily}`;
+      ctx.font = `600 ${Math.round(dishH * 0.26)}px ${fontFamily}`;
       ctx.globalAlpha = 0.88;
       ctx.fillText(key.subLabel, dishX + dishW * 0.5, dishY + dishH * 0.29);
 
       ctx.globalAlpha = 1;
-      ctx.font = `700 ${Math.round(dishH * 0.365)}px ${fontFamily}`;
+      ctx.font = `700 ${Math.round(dishH * 0.36)}px ${fontFamily}`;
       ctx.fillText(key.label, dishX + dishW * 0.5, dishY + dishH * 0.69);
     } else {
       const rawText = legendStyle === 'minimal' ? (key.minimalLabel ?? key.label) : key.label;
@@ -738,7 +738,7 @@ export function createKeycapTopTexture(
           const prettyMod =
             legendStyle === 'classic' ? formatModifierLabel(key, rawText) : rawText;
           const lenFactor =
-            prettyMod.length >= 9 ? 0.215 : prettyMod.length >= 6 ? 0.245 : 0.285;
+            prettyMod.length >= 9 ? 0.21 : prettyMod.length >= 6 ? 0.24 : 0.275;
           const modSize = Math.round(dishH * lenFactor);
           ctx.font = `700 ${modSize}px ${fontFamily}`;
           ctx.textBaseline = 'middle';
@@ -750,7 +750,7 @@ export function createKeycapTopTexture(
             ctx.fillText(prettyMod, dishX + dishW * 0.5, dishY + dishH * 0.52);
           }
         } else {
-          const alphaSize = Math.round(dishH * 0.49);
+          const alphaSize = Math.round(dishH * 0.47);
           ctx.font = `700 ${alphaSize}px ${fontFamily}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
@@ -838,23 +838,37 @@ export function createPropKeycapTexture(
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = scaleHexColor(bgHex, 0.68);
+  ctx.fillStyle = scaleHexColor(bgHex, 0.42);
   ctx.fillRect(0, 0, size, size);
+
+  const propBands: { t: number; factor: number }[] = [
+    { t: 0.1, factor: 0.68 },
+    { t: 0.24, factor: 0.9 },
+    { t: 0.55, factor: 0.98 }
+  ];
+  for (const band of propBands) {
+    const bm = size * KEYCAP_UV_INSET * band.t;
+    const bs = size - bm * 2;
+    ctx.fillStyle = scaleHexColor(bgHex, band.factor);
+    ctx.beginPath();
+    ctx.roundRect(bm, bm, bs, bs, Math.round(size * 0.09));
+    ctx.fill();
+  }
 
   const m = Math.round(size * KEYCAP_UV_INSET);
   const dSize = size - m * 2;
   ctx.fillStyle = bgHex;
   ctx.beginPath();
-  ctx.roundRect(m, m, dSize, dSize, Math.round(dSize * 0.13));
+  ctx.roundRect(m, m, dSize, dSize, Math.round(dSize * 0.14));
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255, 253, 248, 0.22)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255, 253, 248, 0.16)';
+  ctx.lineWidth = 1.6;
   ctx.stroke();
 
   if (label) {
     ctx.fillStyle = fgHex;
-    const fontSize = Math.round(dSize * (label.length > 2 ? 0.26 : 0.42));
+    const fontSize = Math.round(dSize * (label.length > 2 ? 0.25 : 0.42));
     ctx.font = `700 ${fontSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
