@@ -131,6 +131,7 @@ export interface TranslationSchema {
     principleLabel: string;
     implementationLabel: string;
     whyLabel: string;
+    demoLabel: string;
     clickToInspect: string;
   };
 }
@@ -264,10 +265,11 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       prev: 'Sebelumnya',
       next: 'Berikutnya',
       exitSpotlight: 'Keluar Spotlight',
-      principleLabel: 'Prinsip',
-      implementationLabel: 'Implementasi',
+      principleLabel: 'Konsep Materi',
+      implementationLabel: 'Implementasi di KEYCRAFT',
       whyLabel: 'Mengapa Efektif',
-      clickToInspect: 'Klik materi untuk menyorot elemen UI secara langsung'
+      demoLabel: 'Poin Demo',
+      clickToInspect: 'Klik materi untuk menyorot elemen UI & menampilkan panduan penjelasan'
     }
   },
   en: {
@@ -398,10 +400,11 @@ export const TRANSLATIONS: Record<Lang, TranslationSchema> = {
       prev: 'Previous',
       next: 'Next',
       exitSpotlight: 'Exit Spotlight',
-      principleLabel: 'Principle',
-      implementationLabel: 'Implementation',
+      principleLabel: 'Core Concept',
+      implementationLabel: 'Implementation in KEYCRAFT',
       whyLabel: 'Why It Works',
-      clickToInspect: 'Click any topic to spotlight the live UI element'
+      demoLabel: 'Live Demo Cue',
+      clickToInspect: 'Click any topic to spotlight the UI element with presentation notes'
     }
   }
 };

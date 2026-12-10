@@ -8,6 +8,7 @@ export interface SyllabusTopic {
   principle: BilingualText;
   implementation: BilingualText;
   whyItWorks: BilingualText;
+  demoCue: BilingualText;
 }
 
 export const SYLLABUS_TOPICS: SyllabusTopic[] = [
@@ -20,16 +21,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Introduction to UI and UX Concepts'
     },
     principle: {
-      id: 'Pemisahan & Harmoni UI Visual vs UX Pengalaman',
-      en: 'Separation & Harmony of Visual UI vs Experiential UX'
+      id: 'UI itu tampilan visual yang dilihat, sedangkan UX itu rasa dan kemudahan saat dipakai.',
+      en: 'UI is the visual surface you see; UX is how smooth and intuitive it feels to use.'
     },
     implementation: {
-      id: 'UI hadir melalui permukaan studio matte gelap, tipografi Swiss, dan bevel keycap 2.5D; UX hadir melalui pengetikan fisik langsung tanpa hambatan dan umpan balik akustik instan.',
-      en: 'UI shines through matte dark studio surfaces, Swiss typography, and sculpted 2.5D keycaps; UX delivers zero-friction physical typing and instant acoustic clarity.'
+      id: 'Di tengah ini UI-nya berupa panggung keyboard 3D matte gelap. UX-nya langsung terasa—begitu tombol ditekan, keycap 3D turun dan suaranya langsung keluar.',
+      en: 'In the center here, UI is the matte dark 3D studio stage. UX happens right away—press any key and the 3D cap moves with instant switch sound.'
     },
     whyItWorks: {
-      id: 'Pengguna langsung merasakan produk secara visual dan fungsional sejak detik pertama tanpa membaca panduan panjang.',
-      en: 'Users immediately see and feel the product from second one without wading through instructions.'
+      id: 'Pengguna langsung paham bentuk sekaligus rasa produknya tanpa perlu baca panduan panjang.',
+      en: 'Users immediately see the craft and feel the product without reading a manual.'
+    },
+    demoCue: {
+      id: 'Tekan beberapa tombol di keyboard laptop sekarang.',
+      en: 'Press a few physical keys right now.'
     }
   },
   {
@@ -41,16 +46,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'User Interface Design Methodology'
     },
     principle: {
-      id: 'Task-Centered & Progressive Assembly Workflow',
-      en: 'Task-Centered & Progressive Assembly Workflow'
+      id: 'Alur UI disusun mengikuti urutan kerja asli pengguna (task-centered), bukan acak.',
+      en: 'The interface follows the user’s real assembly workflow step by step (task-centered).'
     },
     implementation: {
-      id: 'Alur perakitan mengikuti urutan fisik nyata dalam 4 tab berurutan: 01 Switches → 02 Keycaps → 03 Plate & Case → 04 Sound Lab.',
-      en: 'Assembly mirrors real physical keyboard building in 4 sequential tabs: 01 Switches → 02 Keycaps → 03 Plate & Case → 04 Sound Lab.'
+      id: 'Di panel kanan ini tersusun urut dari atas ke bawah sesuai proses rakit keyboard asli: 01 Switch, 02 Keycap, 03 Plate & Case, sampai 04 Akustik.',
+      en: 'On the right panel here, controls flow top to bottom like a real build: 01 Switches, 02 Keycaps, 03 Plate & Case, down to 04 Acoustics.'
     },
     whyItWorks: {
-      id: 'Mengurangi beban kognitif dengan memecah konfigurasi kompleks menjadi tahapan logis yang rapi.',
-      en: 'Reduces cognitive load by breaking complex hardware choices into logical, digestible steps.'
+      id: 'Alurnya runtut jadi pengguna pemula maupun pro tidak bingung harus mulai dari mana.',
+      en: 'The clear sequence keeps cognitive load low so anyone knows where to start.'
+    },
+    demoCue: {
+      id: 'Tunjuk urutan 01 → 02 → 03 → 04 di panel kanan.',
+      en: 'Point down modules 01 → 02 → 03 → 04 on the right.'
     }
   },
   {
@@ -62,16 +71,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Understanding Users & Clients'
     },
     principle: {
-      id: 'Menjawab Keraguan Utama Pembeli Keyboard Custom',
-      en: 'Solving Core Buyer Anxiety Before Purchase'
+      id: 'Desain berangkat dari masalah utama pembeli, yaitu takut salah beli switch tanpa tahu suaranya.',
+      en: 'Good design solves the buyer’s biggest fear: picking the wrong switch without hearing it.'
     },
     implementation: {
-      id: 'Telemetri langsung di Top Bar menampilkan tombol terakhir, gaya aktuasi (g), dan profil suara, dipadukan dukungan dwibahasa ID/EN.',
-      en: 'Live Top Bar telemetry displays the last pressed key, actuation force (g), and sound profile alongside instant ID/EN localization.'
+      id: 'Di bar bawah ini tampil ringkasan rakitan aktif, lalu di kanan ada diagram switch dan tes suara langsung, plus tombol ganti bahasa ID/EN.',
+      en: 'Along the bottom bar here is the active build summary, paired with switch previews, live sound testing on the right, and instant ID/EN switching.'
     },
     whyItWorks: {
-      id: 'Pemula tidak perlu menghafal jargon teknis—cukup tekan tombol dan dengar karakter switch secara nyata.',
-      en: 'Beginners do not have to memorize mechanical jargon—just type and hear the switch character live.'
+      id: 'Pemula tidak perlu hafal istilah teknis—tinggal klik dan dengar sendiri beda tiap switch.',
+      en: 'Beginners skip the jargon—just click and hear each switch profile live.'
+    },
+    demoCue: {
+      id: 'Ganti profil switch di kanan atau klik ID/EN (Alt+L).',
+      en: 'Switch profiles on the right or toggle ID/EN (Alt+L).'
     }
   },
   {
@@ -83,16 +96,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Business Functions'
     },
     principle: {
-      id: 'Transparansi Harga BOM, Retensi Preset & Konversi',
-      en: 'Dynamic BOM Pricing, Preset Retention & Conversion'
+      id: 'UI membantu sisi bisnis lewat transparansi harga, simpan rakitan, dan alur konversi yang jelas.',
+      en: 'UI supports business goals through live price transparency, saved builds, and smooth checkout.'
     },
     implementation: {
-      id: 'Kalkulasi harga Bill of Materials (BOM) real-time, penyimpanan preset ke localStorage, salin spesifikasi, serta slide-over Ringkasan & Reservasi.',
-      en: 'Real-time Bill of Materials (BOM) pricing, localStorage preset persistence, spec export, and a slide-over Summary & Reservation sheet.'
+      id: 'Di bar bawah ini ada tombol Ringkasan yang otomatis menghitung total harga BOM tiap ganti part, lengkap dengan tombol Simpan Preset.',
+      en: 'On the bottom bar here, the Summary button updates total BOM pricing live on every part swap, right beside Save Build.'
     },
     whyItWorks: {
-      id: 'Menjembatani eksplorasi kreatif dengan nilai bisnis nyata tanpa mengganggu area kerja utama.',
-      en: 'Bridges creative customization with real e-commerce conversion without cluttering the workbench.'
+      id: 'Tidak ada harga kaget di akhir, dan pengguna bisa simpan racikannya sebelum pesan.',
+      en: 'Eliminates checkout sticker shock and keeps users coming back to saved builds.'
+    },
+    demoCue: {
+      id: 'Klik tombol kuning Ringkasan untuk lihat rincian harga BOM.',
+      en: 'Click the brass Summary button to open the live BOM sheet.'
     }
   },
   {
@@ -104,16 +121,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'UI Design Principles'
     },
     principle: {
-      id: 'Hierarki Visual, Affordance Taktil & Error Forgiveness',
-      en: 'Visual Hierarchy, Tactile Affordance & Error Forgiveness'
+      id: 'Menerapkan hierarki visual jelas, sinyal tombol bisa ditekan (affordance), dan aman dari salah klik.',
+      en: 'Built on clear visual hierarchy, tactile affordance, instant feedback, and error forgiveness.'
     },
     implementation: {
-      id: '75% ruang didedikasikan untuk objek hero 2.5D, bevel tombol memberi sinyal bisa ditekan, dan tombol Reset menyediakan pemulihan instan.',
-      en: '75% viewport dominance for the 2.5D hero rig, sculpted keycap bevels signaling pressability, and one-click Reset controls for safe experimentation.'
+      id: 'Di tengah ini panggung 3D mendominasi layar biar fokus ke produk, bentuk keycap cekung terasa bisa ditekan, dan di bar bawah ada tombol Reset instan.',
+      en: 'In the center here, the 3D stage dominates focus, sculpted keycaps invite pressing, and the bottom bar offers one-click Reset.'
     },
     whyItWorks: {
-      id: 'Pengguna bebas bereksperimen tanpa takut merusak konfigurasi karena setiap perubahan mudah dikembalikan.',
-      en: 'Users experiment freely knowing every change provides immediate feedback and is effortlessly reversible.'
+      id: 'Pengguna bebas coba-coba warna dan part tanpa takut rakitannya berantakan.',
+      en: 'Users experiment freely knowing every change is reversible in one click.'
+    },
+    demoCue: {
+      id: 'Tunjuk keycap 3D di tengah dan ikon Reset di bar bawah.',
+      en: 'Point to the 3D keycaps and the Reset icon at the bottom.'
     }
   },
   {
@@ -125,16 +146,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Menu Structure'
     },
     principle: {
-      id: 'Arsitektur Menu Multi-Tingkat Tanpa Redundansi',
-      en: 'Multi-Tiered Non-Redundant Menu Architecture'
+      id: 'Menu dibagi per tingkatan supaya rapi dan tidak ada tombol bertumpuk yang bikin bingung.',
+      en: 'Menus are tiered cleanly so global, category, and object actions never clutter each other.'
     },
     implementation: {
-      id: 'Memadukan Top Industrial Bar (aksi global), Tabbed Workbench (kategori part), Presets Popover, dan Contextual Menu klik kanan langsung di tiap keycap.',
-      en: 'Combines a Horizontal Top Bar (global actions), Tabbed Workbench (part categories), Presets Popover, and per-keycap Right-Click Contextual Menu.'
+      id: 'Di bar atas ini menu global (Workbench, Explode 3D, Sound Lab, bahasa). Di kanan menu part, di bawah kamera & ringkasan, plus klik kanan tombol untuk menu aksen.',
+      en: 'Up top here are global modes and utilities; on the right are part controls; at the bottom are cameras & BOM; and right-clicking a 3D key opens its own menu.'
     },
     whyItWorks: {
-      id: 'Setiap aksi berada tepat di lokasi konteksnya sehingga antarmuka tetap ringkas dan cepat dijangkau.',
-      en: 'Every action lives exactly where the user expects it, keeping the chrome minimal and efficient.'
+      id: 'Setiap aksi ada di lokasi yang paling masuk akal, jadi cepat ditemukan.',
+      en: 'Every command lives right where you expect it, keeping the UI lean.'
+    },
+    demoCue: {
+      id: 'Tunjuk bar atas, lalu klik kanan salah satu keycap 3D.',
+      en: 'Point to the top bar, then right-click any 3D keycap.'
     }
   },
   {
@@ -146,16 +171,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Window Typology Selection'
     },
     principle: {
-      id: '5 Tipe Window Berbeda Sesuai Tugas Spesifik',
-      en: '5 Purpose-Matched Window Types'
+      id: 'Tiap tugas memakai tipe jendela berbeda sesuai tingkat fokusnya.',
+      en: 'Each task uses the right window type matched to its focus level.'
     },
     implementation: {
-      id: 'Primary Stage Window, Collapsible Bottom Drawer (Alt+H), Draggable Floating Palette (Acoustic HUD Alt+A), Slide-Over Sheet (Summary), dan Flex Inspector (?).',
-      en: 'Primary Stage Window, Collapsible Bottom Drawer (Alt+H), Draggable Floating Palette (Acoustic HUD Alt+A), Slide-Over Sheet (Summary), and Flex Inspector (?).'
+      id: 'Di sini ada panggung utama 3D, panel kanan yang bisa dilipat (Alt+H), jendela melayang Sound Lab di atas keyboard ini (Alt+A), popover, dan slide-over Ringkasan.',
+      en: 'We combine the primary 3D stage, collapsible right rail (Alt+H), this floating Sound Lab halo above the board (Alt+A), popovers, and a slide-over Summary.'
     },
     whyItWorks: {
-      id: 'Alat bantu akustik bisa digeser bebas tanpa menutupi tombol yang sedang diuji.',
-      en: 'Floating acoustic tools move freely out of the way while modal/sheet views isolate focused tasks.'
+      id: 'Tes suara melayang ringan tanpa mengganggu, sementara Ringkasan BOM punya ruang fokus sendiri.',
+      en: 'Quick tools float cleanly over the desk while BOM review stays isolated.'
+    },
+    demoCue: {
+      id: 'Klik Play di jendela Sound Lab di atas keyboard ini.',
+      en: 'Click Play on the Sound Lab halo above the keyboard.'
     }
   },
   {
@@ -167,16 +196,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Interaction Device Selection'
     },
     principle: {
-      id: 'Interaksi Dual-Modality: Keyboard Fisik + Pointer Presisi',
-      en: 'Dual-Modality Input: Physical Keyboard + Precision Pointer'
+      id: 'Mendukung dua perangkat sekaligus—keyboard fisik dan mouse—tanpa bentrok shortcut.',
+      en: 'Supports dual-modality input—physical keyboard and mouse—with zero shortcut conflicts.'
     },
     implementation: {
-      id: 'Mengetik di keyboard fisik menggerakkan 68 tombol 2.5D dan sintesis suara; mouse mendukung klik, klik kanan aksen, drag HUD, dan pintasan aman Alt+E/A/H/L.',
-      en: 'Physical keystrokes actuate all 68 2.5D keys and Web Audio DSP; mouse supports click, right-click accents, HUD dragging, and safe Alt+E/A/H/L shortcuts.'
+      id: 'Ketik di keyboard laptop langsung menggerakkan 68 tombol 3D dan suaranya. Mouse untuk klik tombol, klik kanan warna aksen, dan shortcut pakai Alt (Alt+E/A/H/L).',
+      en: 'Typing physically actuates all 68 3D keys and audio; the mouse clicks keys, opens right-click accents, and global hotkeys safely use Alt (Alt+E/A/H/L).'
     },
     whyItWorks: {
-      id: 'Modifier Alt mencegah huruf biasa saat mengetik memicu shortcut secara tidak sengaja.',
-      en: 'Alt-modified shortcuts prevent normal typing letters from accidentally triggering studio commands.'
+      id: 'Pakai tombol Alt biar saat mengetik huruf biasa tidak sengaja memicu Explode atau menutup panel.',
+      en: 'Alt modifiers ensure normal typing never accidentally triggers studio commands.'
+    },
+    demoCue: {
+      id: 'Ketik 1 kata di laptop lalu klik tombol 3D pakai mouse.',
+      en: 'Type a word on your laptop, then click a 3D key with the mouse.'
     }
   },
   {
@@ -188,16 +221,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Selecting Screen-Based Controls'
     },
     principle: {
-      id: 'Kontrol Tepat Guna Berdasarkan Tipe Data',
-      en: 'Data-Matched Screen Controls'
+      id: 'Tiap pilihan memakai kontrol layar yang pas dengan tipe datanya, bukan dropdown semua.',
+      en: 'Every option uses a data-matched screen control instead of buried generic dropdowns.'
     },
     implementation: {
-      id: 'Radio Cards (Switches), Color Swatches (Keycaps & Case), Segmented Control (ID/EN & Legend), Range Slider (Volume & Tilt), Toggle Switch, dan Text Input (Preset).',
-      en: 'Radio Cards (Switches), Color Swatches (Keycaps & Case), Segmented Controls (ID/EN & Legend), Range Sliders (Volume & Tilt), Toggles, and Text Input (Presets).'
+      id: 'Di panel kanan ini ada Radio Card untuk switch, Swatch warna untuk keycap & case, Segmented untuk legenda, Slider untuk volume, dan Toggle untuk Lampu Meja.',
+      en: 'On the right panel here: Radio Cards for switches, Color Swatches for keycaps & case, Segmented legends, Volume Slider, and Desk Lamp Toggle.'
     },
     whyItWorks: {
-      id: 'Setiap tipe input meminimalkan salah klik dan langsung mengomunikasikan rentang pilihan yang tersedia.',
-      en: 'Every control communicates its valid state range at a glance and minimizes input friction.'
+      id: 'Semua opsi langsung kelihatan sekilas, jadi jauh lebih cepat dipilih dan minim salah klik.',
+      en: 'Options stay visible at a glance, speeding up customization with fewer mistakes.'
+    },
+    demoCue: {
+      id: 'Tunjuk Radio, Swatch warna, Segmented, dan Slider di kanan.',
+      en: 'Point out the Radios, Swatches, Segmented bar, and Slider on the right.'
     }
   },
   {
@@ -209,16 +246,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Applying Graphics, Icons, Images & Color'
     },
     principle: {
-      id: 'Grafis Vektor Presisi, Shader Material & Palet Terkendali',
-      en: 'Precision Vector Graphics, Material Shaders & Controlled Palette'
+      id: 'Grafis, tekstur, ikon, dan warna dipakai untuk menjelaskan struktur produk, bukan sekadar hiasan.',
+      en: 'Graphics, textures, icons, and color clarify hardware structure rather than adding clutter.'
     },
     implementation: {
-      id: '5-layer hardware 2.5D (PCB jalur tembaga SVG, switch stem, plate shader), kabel coiled SVG, ikon monoline, palet matte gelap beraksen brass, dan waveform Canvas.',
-      en: '5-layer 2.5D hardware (copper-trace SVG PCB, switch stems, plate shaders), coiled aviator cable SVG, monoline icons, matte dark + brass palette, and Canvas waveform.'
+      id: 'Di tengah ini 5 layer 3D terbuka diagonal—dari Keycaps, Switch, Plate, PCB, sampai CNC Case—semuanya dibuat prosedural dari kode dengan warna gelap + aksen brass.',
+      en: 'In the center here, all 5 3D layers cascade diagonally—Keycaps, Switches, Plate, PCB, and CNC Case—generated 100% procedurally in dark matte + brass.'
     },
     whyItWorks: {
-      id: 'Menghasilkan ketajaman retina di semua DPI dengan beban aset mendekati nol tanpa gambar berat.',
-      en: 'Delivers razor-sharp clarity at any DPI with near-zero payload and cohesive studio lighting.'
+      id: 'Tampilannya tajam, ringan di browser, dan langsung menjelaskan isi dalam keyboard.',
+      en: 'Stays razor-sharp and lightweight while teaching internal hardware anatomy instantly.'
+    },
+    demoCue: {
+      id: 'Klik Studio / Ketik / Detail di bar bawah untuk lihat 5 layer.',
+      en: 'Toggle Studio / Typing / Detail at the bottom to inspect all 5 layers.'
     }
   },
   {
@@ -230,16 +271,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Organizing Windows & Page Layout'
     },
     principle: {
-      id: 'Disiplin Spasial 100vw×100vh & Progressive Disclosure',
-      en: '100vw×100vh Spatial Discipline & Progressive Disclosure'
+      id: 'Layout dikunci penuh satu layar (100vw×100vh) tanpa scrollbar, dan panel bisa disembunyikan.',
+      en: 'Viewport locks cleanly to 100vw×100vh with zero scrollbars and progressive disclosure.'
     },
     implementation: {
-      id: 'Viewport terkunci tanpa scrollbar halaman; Bottom Workbench bisa dilipat ke 38px (Alt+H) agar panggung keyboard tampil maksimal.',
-      en: 'Locked viewport with zero page scrollbars; Bottom Workbench collapses smoothly to 38px (Alt+H) to showcase the keyboard stage.'
+      id: 'Panel kanan ini bisa dilipat lewat Alt+H dan otomatis hilang saat Explode 3D, jadi panggung 3D di tengah selalu dapat ruang paling lega.',
+      en: 'This right panel collapses with Alt+H and auto-clears during Explode 3D so the 3D stage always gets maximum breathing room.'
     },
     whyItWorks: {
-      id: 'Menjaga fokus penuh pada objek desain layaknya perangkat lunak CAD atau audio workstation profesional.',
-      en: 'Maintains laser focus on the crafted hardware just like a native industrial CAD or studio workstation.'
+      id: 'Rasanya tenang dan fokus seperti software desain atau studio profesional.',
+      en: 'Delivers the calm spatial focus of a native CAD or audio studio tool.'
+    },
+    demoCue: {
+      id: 'Tekan Alt+H (atau ikon lipat kanan atas) untuk tes ruang lega.',
+      en: 'Press Alt+H (or the top-right collapse button) to clear the stage.'
     }
   },
   {
@@ -251,16 +296,20 @@ export const SYLLABUS_TOPICS: SyllabusTopic[] = [
       en: 'Building a Complete UI Project'
     },
     principle: {
-      id: 'Integrasi Menyeluruh: Arsitektur, Audio DSP & Self-Documentation',
-      en: 'End-to-End Integration: Architecture, Audio DSP & Self-Documentation'
+      id: 'Menyatukan seluruh 12 teori UI/UX menjadi satu produk nyata yang berjalan lancar.',
+      en: 'Uniting all 12 UI/UX principles into one cohesive, smooth production application.'
     },
     implementation: {
-      id: 'Aplikasi Svelte 5 Runes + TypeScript lokal yang menyatukan state reaktif, Web Audio API tanpa aset, dwibahasa penuh, dan Flex Spec Inspector interaktif.',
-      en: 'A cohesive local Svelte 5 Runes + TypeScript app uniting reactive state, zero-asset Web Audio DSP, full bilingual copy, and this interactive Flex Spec Inspector.'
+      id: 'Aplikasi ini menggabungkan Svelte 5, Three.js 3D prosedural ringan, Web Audio tanpa MP3, dwibahasa ID/EN, dan mode Flex Spotlight ini sebagai bukti langsungnya.',
+      en: 'Brings together Svelte 5, lightweight procedural Three.js, zero-asset Web Audio, ID/EN switching, and this live Flex Spotlight walkthrough.'
     },
     whyItWorks: {
-      id: 'Membuktikan seluruh 12 prinsip UI/UX tidak sekadar teori di slide, melainkan hidup dan bisa diuji langsung.',
-      en: 'Proves all 12 UI/UX principles are not just slide theory—they are live, interactive, and verifiable.'
+      id: 'Membuktikan 12 materi UI/UX bukan cuma teori di slide, tapi benar-benar hidup dan bisa dicoba.',
+      en: 'Proves all 12 UI/UX topics aren’t just slide theory—they’re live and interactive.'
+    },
+    demoCue: {
+      id: 'Tekan Esc untuk kembali ke panggung utama & tutup presentasi.',
+      en: 'Press Esc to return to the hero workbench and wrap up.'
     }
   }
 ];

@@ -27,22 +27,20 @@
   );
 
   function prepareUiForTopic(topicId: string): void {
-    // Auto-prepare the corresponding window/state so the DOM element is visible
-    if (topicId === 'topic-02' || topicId === 'topic-09' || topicId === 'topic-11') {
-      studio.isTrayCollapsed = false;
-      studio.showSummarySheet = false;
-    } else if (topicId === 'topic-04') {
-      studio.showSummarySheet = false;
-    } else if (topicId === 'topic-07') {
-      studio.showAcousticHud = true;
-      studio.showSummarySheet = false;
-    } else if (topicId === 'topic-10') {
+    // Auto-prepare the corresponding window/state so every spotlight target is guaranteed visible
+    studio.showSummarySheet = false;
+    if (topicId === 'topic-10') {
+      studio.showAcousticHud = false;
       studio.isExploded = true;
-      studio.showSummarySheet = false;
+    } else if (topicId === 'topic-07') {
+      studio.isExploded = false;
+      studio.isTrayCollapsed = false;
+      studio.showAcousticHud = true;
     } else {
-      studio.showSummarySheet = false;
-      if (topicId === 'topic-01' || topicId === 'topic-05' || topicId === 'topic-08') {
-        studio.isExploded = false;
+      studio.isExploded = false;
+      studio.showAcousticHud = false;
+      if (topicId === 'topic-02' || topicId === 'topic-09' || topicId === 'topic-11') {
+        studio.isTrayCollapsed = false;
       }
     }
   }
@@ -82,17 +80,31 @@
   }
 
   const calloutPos = $derived.by(() => {
-    const cardW = 310;
-    const cardH = 195;
-    if (!spotlightRect) {
-      return { left: Math.max(320, (viewportW - cardW) / 2), top: 88 };
-    }
-    // Prefer placing below or above target, avoiding the left checklist (304px wide)
+    const cardW = Math.min(368, Math.max(280, viewportW - 332));
+    const cardH = 278;
     const minLeft = 314;
+
+    if (!spotlightRect) {
+      return { left: minLeft, top: 68 };
+    }
+
+    // For full-stage topics (01, 05, 08, 10), pin cleanly beside the checklist so the 3D keyboard stays unobstructed
+    const isFullStage = spotlightRect.w > viewportW * 0.72 && spotlightRect.h > viewportH * 0.72;
+    if (isFullStage) {
+      return { left: minLeft, top: 66 };
+    }
+
+    // For right-hand panels (rail), anchor neatly to the left of the panel without overlapping checklist
+    if (spotlightRect.x > viewportW * 0.55) {
+      const leftBeside = Math.max(minLeft, spotlightRect.x - cardW - 18);
+      const topAligned = Math.min(Math.max(66, spotlightRect.y), viewportH - cardH - 18);
+      return { left: leftBeside, top: topAligned };
+    }
+
     let left = Math.min(Math.max(minLeft, spotlightRect.x), viewportW - cardW - 16);
     let top = spotlightRect.y + spotlightRect.h + 14;
     if (top + cardH > viewportH - 16) {
-      top = Math.max(58, spotlightRect.y - cardH - 14);
+      top = Math.max(62, spotlightRect.y - cardH - 14);
     }
     return { left, top };
   });
@@ -317,8 +329,18 @@
     </div>
 
     <div class="callout-section">
+      <span class="micro-label">{studio.t.spec.implementationLabel}</span>
+      <p class="callout-text">{activeTopic.implementation[studio.lang]}</p>
+    </div>
+
+    <div class="callout-section">
       <span class="micro-label">{studio.t.spec.whyLabel}</span>
       <p class="callout-text">{activeTopic.whyItWorks[studio.lang]}</p>
+    </div>
+
+    <div class="callout-cue">
+      <span class="cue-tag mono">{studio.t.spec.demoLabel}</span>
+      <span class="cue-text">{activeTopic.demoCue[studio.lang]}</span>
     </div>
   </div>
 {/if}
@@ -599,16 +621,16 @@
     position: fixed;
     top: 0;
     left: 0;
-    width: 310px;
-    padding: 13px 14px;
+    width: min(368px, calc(100vw - 332px));
+    padding: 12px 14px;
     border-radius: var(--radius-md);
-    background: rgba(23, 21, 20, 0.97);
+    background: rgba(21, 19, 18, 0.97);
     border: 1px solid var(--border-accent);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
     z-index: calc(var(--z-spotlight) + 3);
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
     transition: transform 240ms var(--ease-studio);
   }
 
@@ -616,29 +638,58 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .callout-title {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--text-primary);
+    line-height: 1.25;
   }
 
   .callout-section {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
   }
 
   .callout-strong {
-    font-size: 12px;
+    font-size: 11.8px;
     font-weight: 500;
-    color: var(--accent-brass);
+    color: #e6b267;
+    line-height: 1.45;
   }
 
   .callout-text {
-    font-size: 11.5px;
+    font-size: 11.6px;
     color: var(--text-secondary);
-    line-height: 1.45;
+    line-height: 1.48;
+  }
+
+  .callout-cue {
+    margin-top: 2px;
+    padding: 7px 10px;
+    border-radius: var(--radius-xs);
+    background: rgba(212, 155, 84, 0.11);
+    border: 1px solid rgba(212, 155, 84, 0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cue-tag {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-brass);
+  }
+
+  .cue-text {
+    font-size: 11.2px;
+    color: var(--text-primary);
+    line-height: 1.4;
   }
 </style>
